@@ -11,7 +11,8 @@ and BayesianNetworks → BayesianNetworkFormats. Since ADR 0009 this package use
 either: schemas are ACSets `BasicSchema` values, graphs are Graphs.jl's, and `to_graphviz`
 and `Graphviz` are `BayesianNetworks.jl`'s.
 This package depends on: FiniteKernels BayesianNetworkFormats BayesianNetworks BayesianNetworkInference.
-Sibling packages are expected at `../<Name>.jl` (see `[sources]` in Project.toml). Do not edit them from here;
+Ecosystem dependencies are resolved via GitHub URL `[sources]` in `Project.toml` (Julia ≥ 1.13);
+only `proofs/lakefile.toml` path-requires `../../BayesianNetworks.jl/proofs`. Do not edit sibling packages from here;
 record API gaps instead.
 
 ## Layout

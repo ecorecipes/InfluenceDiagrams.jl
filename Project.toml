@@ -22,10 +22,10 @@ JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
 InfluenceDiagramsJuMPExt = "JuMP"
 
 [sources]
-FiniteKernels = {path = "../FiniteKernels.jl"}
-BayesianNetworkFormats = {path = "../BayesianNetworkFormats.jl"}
-BayesianNetworks = {path = "../BayesianNetworks.jl"}
-BayesianNetworkInference = {path = "../BayesianNetworkInference.jl"}
+BayesianNetworkFormats = {url = "https://github.com/ecorecipes/BayesianNetworkFormats.jl"}
+BayesianNetworkInference = {url = "https://github.com/ecorecipes/BayesianNetworkInference.jl"}
+BayesianNetworks = {url = "https://github.com/ecorecipes/BayesianNetworks.jl"}
+FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
 
 [compat]
 ACSets = "0.2.29"
@@ -41,7 +41,7 @@ JuMP = "1"
 Random = "1"
 StructTypes = "1"
 Test = "1"
-julia = "1.12"
+julia = "1.13"
 
 [extras]
 HiGHS = "87dc4568-4c63-4d18-b0c0-bb2238e4078b"

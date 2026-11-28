@@ -335,19 +335,16 @@ request remains a separate comparison. Version 1 stays the default.
 
 ## Installation
 
-The ecosystem packages are not registered. Install by URL, in dependency order:
+The ecosystem packages are not registered; they are resolved through GitHub URL `[sources]`
+entries (Julia ≥ 1.13), so one command installs this package and its dependencies:
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/ecorecipes/FiniteKernels.jl")
-Pkg.add(url="https://github.com/ecorecipes/BayesianNetworkFormats.jl")
-Pkg.add(url="https://github.com/ecorecipes/BayesianNetworks.jl")
-Pkg.add(url="https://github.com/ecorecipes/BayesianNetworkInference.jl")
 Pkg.add(url="https://github.com/ecorecipes/InfluenceDiagrams.jl")
 ```
 
-Requires Julia >= 1.12. For development, clone the siblings next to this repository
-(`../FiniteKernels.jl` and so on; see `[sources]` in `Project.toml`).
+Requires Julia >= 1.13. Only the Lean proof project in `proofs/` requires `BayesianNetworks.jl`
+cloned beside this repository.
 
 ## Quick Start
 
