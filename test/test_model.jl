@@ -56,6 +56,13 @@
                                                       [1.0, 2.0, 3.0])
         bad_f = FunctionUtility([:Weather, :Umbrella], (w, a) -> "no")
         @test_throws UtilityScopeError utility_value(bad_f, :sunny, :take)
+        # shared EcologicalInterfaces utility hierarchy & unscoped FunctionUtility guard
+        @test nameof(parentmodule(AbstractUtility)) === :EcologicalInterfaces
+        @test nameof(parentmodule(FunctionUtility)) === :EcologicalInterfaces
+        unscoped_f = FunctionUtility(o -> o.x)
+        @test_throws ArgumentError scope(unscoped_f)
+        @test_throws ArgumentError utility_value(unscoped_f, :sunny)
+        @test_throws ArgumentError utility_table(unscoped_f, utility(m1, :U).scope)
         # binding an unbound-scope utility through a model whose utility node is empty
         e = influence_diagram(:X => [:a, :b]; utilities=[:K => Symbol[]])
         me = bind_utility(InfluenceDiagramModel(e), :K => 5.0)

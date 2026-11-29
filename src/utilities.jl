@@ -7,15 +7,6 @@ scope and a reference, the model binds the numbers. Aggregation is additive
 """
 
 """
-    AbstractUtility
-
-Abstract supertype of utilities: [`TabularUtility`](@ref) and
-[`FunctionUtility`](@ref). Every utility answers [`utility_value`](@ref) for an
-assignment and [`scope`](@ref) with its argument names.
-"""
-abstract type AbstractUtility end
-
-"""
     TabularUtility{T<:Real}(scope::Vector{FiniteAxis}, table::AbstractArray{<:Real})
     TabularUtility(scope::Vector{FiniteAxis}, table::AbstractArray{<:Real})
 
@@ -59,16 +50,11 @@ function Base.isapprox(a::TabularUtility, b::TabularUtility; kw...)
     return a.scope == b.scope && isapprox(a.table, b.table; kw...)
 end
 
-"""
-    FunctionUtility(scope::Vector{Symbol}, f)
-
-A utility given as a function of the states of its scope: `f` is called with one state
-label per scope variable, in order, and must return a real number.
-"""
-struct FunctionUtility <: AbstractUtility
-    scope::Vector{Symbol}
-    f::Any
-    FunctionUtility(scope::AbstractVector{Symbol}, f) = new(collect(Symbol, scope), f)
+function _require_scope(u::FunctionUtility)
+    u.scope === nothing &&
+        throw(ArgumentError("FunctionUtility has no scope; construct with " *
+                            "`FunctionUtility(scope, f)` for influence-diagram utilities"))
+    return u.scope
 end
 
 """
@@ -77,7 +63,7 @@ end
 The variable names a utility reads, in argument order.
 """
 scope(u::TabularUtility) = Symbol[a.name for a in u.scope]
-scope(u::FunctionUtility) = u.scope
+scope(u::FunctionUtility) = _require_scope(u)
 
 """
     utility_value(u::AbstractUtility, assignment::AbstractDict{Symbol,Symbol}) -> Float64
@@ -97,12 +83,13 @@ function utility_value(u::TabularUtility, labels::Symbol...)
 end
 
 function utility_value(u::FunctionUtility, labels::Symbol...)
-    length(labels) == length(u.scope) ||
-        throw(UtilityScopeError(isempty(u.scope) ? :utility : first(u.scope), :scope,
-                                length(u.scope), length(labels)))
+    sc = _require_scope(u)
+    length(labels) == length(sc) ||
+        throw(UtilityScopeError(isempty(sc) ? :utility : first(sc), :scope,
+                                length(sc), length(labels)))
     v = u.f(labels...)
     v isa Real ||
-        throw(UtilityScopeError(isempty(u.scope) ? :utility : first(u.scope), :value,
+        throw(UtilityScopeError(isempty(sc) ? :utility : first(sc), :value,
                                 Real, typeof(v)))
     return Float64(v)
 end
@@ -129,9 +116,10 @@ function utility_table(u::TabularUtility, axes::AbstractVector{FiniteAxis})
 end
 
 function utility_table(u::FunctionUtility, axes::AbstractVector{FiniteAxis})
-    [a.name for a in axes] == u.scope ||
-        throw(UtilityScopeError(isempty(u.scope) ? :utility : first(u.scope), :scope,
-                                u.scope, [a.name for a in axes]))
+    sc = _require_scope(u)
+    [a.name for a in axes] == sc ||
+        throw(UtilityScopeError(isempty(sc) ? :utility : first(sc), :scope,
+                                sc, [a.name for a in axes]))
     dims = Tuple(length(a) for a in axes)
     table = Array{Float64}(undef, dims)
     for ci in CartesianIndices(dims)

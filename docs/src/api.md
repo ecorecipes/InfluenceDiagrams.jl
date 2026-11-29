@@ -112,9 +112,9 @@ missing_policies
 ## Utilities
 
 ```@docs
-AbstractUtility
+EcologicalInterfaces.AbstractUtility
 TabularUtility
-FunctionUtility
+EcologicalInterfaces.FunctionUtility
 scope(::TabularUtility)
 utility_value
 utility_table

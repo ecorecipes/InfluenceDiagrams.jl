@@ -2,6 +2,7 @@ ENV["GKSwstype"] = get(ENV, "GKSwstype", "100")
 
 using Documenter
 using DocumenterCitations
+using EcologicalInterfaces
 using InfluenceDiagrams
 
 DocMeta.setdocmeta!(InfluenceDiagrams, :DocTestSetup, :(using InfluenceDiagrams);
@@ -42,12 +43,21 @@ isempty(tutorials) || push!(pages, "Tutorials" => tutorials)
 # Source links need a commit to point at. A checkout without commits (a fresh
 # scaffold, a tarball) builds without them instead of failing.
 has_commit = success(pipeline(`git -C $(@__DIR__) rev-parse HEAD`; stderr=devnull))
-remote_kw = has_commit ? (; repo=Remotes.GitHub("ecorecipes", "InfluenceDiagrams.jl")) :
-            (; remotes=nothing)
+ei_dir = pkgdir(EcologicalInterfaces)
+remote_kw = if has_commit
+    ei_remotes = ei_dir === nothing ? Dict{String,Any}() :
+                 Dict{String,Any}(ei_dir => (Remotes.GitHub("ecorecipes",
+                                                            "EcologicalInterfaces.jl"),
+                                             "main"))
+    (; repo=Remotes.GitHub("ecorecipes", "InfluenceDiagrams.jl"), remotes=ei_remotes)
+else
+    (; remotes=nothing)
+end
 
 makedocs(;
          remote_kw...,
-         modules=[InfluenceDiagrams],
+         modules=[InfluenceDiagrams, EcologicalInterfaces],
+         checkdocs_ignored_modules=[EcologicalInterfaces],
          sitename="InfluenceDiagrams.jl",
          authors="Simon Frost",
          format=Documenter.HTML(;

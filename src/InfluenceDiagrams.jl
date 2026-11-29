@@ -78,6 +78,7 @@ import BayesianNetworks: validation_errors, observe, unobserve, do_intervention,
                          is_intervened, schema_json, sample
 import BayesianNetworkFormats: NetworkIR
 import BayesianNetworkInference: Factor, scope
+import EcologicalInterfaces: AbstractUtility, FunctionUtility
 
 # Re-exported names from the structural and semantic layers of BayesianNetworks.jl that
 # influence-diagram users need directly.
