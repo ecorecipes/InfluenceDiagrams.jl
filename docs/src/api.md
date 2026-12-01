@@ -203,6 +203,16 @@ write_json_influence_diagram
 read_json_influence_diagram
 ```
 
+## Dynamic influence diagrams
+
+```@docs
+DynamicInfluenceDiagram
+discount_factor
+unroll(::DynamicInfluenceDiagram)
+solve_dynamic
+sequential_harvest_did
+```
+
 ## Examples
 
 ```@docs

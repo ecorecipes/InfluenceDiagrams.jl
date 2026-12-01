@@ -1,0 +1,139 @@
+{
+  "schema": "shadowbench-sa-pass/1",
+  "reference": "https://arxiv.org/html/2608.29270v1",
+  "library": "InfluenceDiagramsProofs",
+  "claims": [
+    {
+      "id": "id.policy-substitution",
+      "module": "PolicySubstitution",
+      "shadows": 2,
+      "informal_claim": "Substituting a complete strategy into a closed, ordered influence diagram yields a closed and acyclic (topologically ordered) Bayesian network."
+    },
+    {
+      "id": "id.expected-utility",
+      "module": "ExpectedUtility",
+      "shadows": 2,
+      "informal_claim": "Expected utility equals the expectation of total utility under the instantiated joint distribution, expanding to the product of chance and policy kernels times the sum of utility nodes."
+    },
+    {
+      "id": "id.fix-decision",
+      "module": "FixDecision",
+      "shadows": 2,
+      "informal_claim": "Fixing a decision to a constant action coincides with a hard intervention on the corresponding mechanism, replacing it by a point mass while leaving every other mechanism kernel unchanged."
+    },
+    {
+      "id": "id.information-monotone",
+      "module": "InformationMonotone",
+      "shadows": 2,
+      "informal_claim": "Enlarging decision information sets never decreases the optimal expected utility, so cost-free value of information is nonnegative and no strategy of the smaller diagram beats the enlarged optimum."
+    },
+    {
+      "id": "id.optimal-information",
+      "module": "OptimalInformation",
+      "shadows": 2,
+      "informal_claim": "The optimal expected utility is attained by a deterministic nonnegative strategy and is monotone non-decreasing when information sets are enlarged."
+    },
+    {
+      "id": "id.strict-gap",
+      "module": "StrictGap",
+      "shadows": 1,
+      "informal_claim": "Under a strict 2*epsilon score gap above every competing action and uniform score perturbations at most epsilon, the least-index maximising action label is preserved."
+    },
+    {
+      "id": "id.dve-correct",
+      "module": "DVECorrect",
+      "shadows": 3,
+      "informal_claim": "The guarded exact DVE driver succeeds on every closed no-forgetting diagram with local normalised nonnegative kernels and returns a deterministic policy realising its reported value and attaining the global optimum."
+    },
+    {
+      "id": "id.dve-evidence",
+      "module": "DVEEvidence",
+      "shadows": 3,
+      "informal_claim": "Under action-free ancestral evidence, the guarded DVE solver returns a deterministic conditional optimum realising its reported value whenever evidence mass is positive and rejects exactly zero evidence mass."
+    },
+    {
+      "id": "id.dve-first-label",
+      "module": "DVEFirstLabel",
+      "shadows": 4,
+      "informal_claim": "The checked exact DVE driver parameterised by any maximising selector, and in particular the least-state (first-label) selector, returns a deterministic strategy realising its reported value and attaining the global optimum."
+    },
+    {
+      "id": "id.first-label-table",
+      "module": "FirstLabelTable",
+      "shadows": 3,
+      "informal_claim": "With the least-state selector, every policy row (reachable or not) chooses the unique least maximiser of its bucket utility score, and every positive-reach row chooses the least maximiser of the semantic continuation value."
+    },
+    {
+      "id": "id.conditioned-mass",
+      "module": "ConditionedMass",
+      "shadows": 2,
+      "informal_claim": "For hard evidence on an action-free chance-ancestral set, the final probability potential of the explicitly conditioned DVE driver equals the exact evidence mass without requiring positivity."
+    },
+    {
+      "id": "id.dve-conditioning",
+      "module": "DVEConditioning",
+      "shadows": 4,
+      "informal_claim": "At positive hard-evidence mass, the sliced conditioned DVE driver with any maximising selector returns a deterministic strategy realising its reported conditional value, agreeing with the likelihood driver and the conditional optimum."
+    },
+    {
+      "id": "id.conditioned-policy",
+      "module": "ConditionedPolicy",
+      "shadows": 1,
+      "informal_claim": "With the least-state selector, the conditioned driver's policy at a row agrees with the likelihood driver's policy at the evidence-clamped row whenever that clamped row has strictly positive reach probability."
+    },
+    {
+      "id": "id.plan-independence",
+      "module": "PlanIndependence",
+      "shadows": 2,
+      "informal_claim": "Any two valid elimination plans produce identical first-label policy entries on every positive-reach row, both without evidence and for the conditioned driver on positive-reach evidence-clamped rows."
+    },
+    {
+      "id": "id.zero-row-representative",
+      "module": "ZeroRowRepresentative",
+      "shadows": 2,
+      "informal_claim": "Varying the zero-probability-row utility representative cannot alter any policy entry on a positive-reach row for any plan or selector, and on every row the first-label table equals orderedTable of that run's bucket score."
+    },
+    {
+      "id": "id.label-order",
+      "module": "LabelOrder",
+      "shadows": 2,
+      "informal_claim": "For a diagram compiled from checked records, every positive-reach row picks the least state_position maximiser of optimal continuation for any plan and zero-row representative, and every row of the model driver picks the least state_position maximiser of its bucket score."
+    },
+    {
+      "id": "id.decision-precedence",
+      "module": "DecisionPrecedence",
+      "shadows": 5,
+      "informal_claim": "FullValid enforces acyclicity of the information graph (equivalent to a single injective causal rank over mechanism inputs, information inputs, and precedence arcs), deriving acyclicity of precedence rows alone and rejecting self-loops."
+    },
+    {
+      "id": "id.json-decoder",
+      "module": "JsonDecoder",
+      "shadows": 5,
+      "informal_claim": "The influence-diagram ACSets JSON decoder succeeds exactly when the twelve tables match row-for-row, inverts the encoder, and the checked decoder succeeds if and only if the decoded records satisfy FullValid."
+    },
+    {
+      "id": "id.certificate-soundness",
+      "module": "CertificateSoundness",
+      "shadows": 3,
+      "informal_claim": "For a matching, nonnegative, exactly normalised DVE certificate, the DVE solution scheduled by the certificate's orders is deterministic, realises its reported value, and attains the optimum of the certificate's exact model."
+    },
+    {
+      "id": "id.certificate-approx-optimal",
+      "module": "CertificateApprox",
+      "shadows": 5,
+      "informal_claim": "For a matching nonnegative certificate with row-sum deviation epsilon < 1, any exact representative DVE run returns a deterministic strategy whose expected utility under the row-normalised model lies within 2e of the optimum and every nonnegative strategy, with value within e."
+    },
+    {
+      "id": "id.recorded-solution-optimal",
+      "module": "RecordedSolution",
+      "shadows": 4,
+      "informal_claim": "When a version-2 certificate matches and solutionMatches holds, Julia's elimination order forms a plan whose exact run matches the recorded strategy, value, and least-position score maximisers, yielding deterministic optimality under exact normalisation."
+    },
+    {
+      "id": "id.recorded-binary64-near-optimal",
+      "module": "RecordedNearOptimal",
+      "shadows": 5,
+      "informal_claim": "When a version-2 certificate matches with epsilon < 1 and solutionWithin(tau, tau_v) holds, Julia's recorded strategy is deterministic, lies within 2e + nd*tau of the row-normalised optimum and every nonnegative strategy, and has recorded value within tau_v + e."
+    }
+  ]
+}

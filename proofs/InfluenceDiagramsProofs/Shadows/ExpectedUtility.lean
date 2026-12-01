@@ -35,15 +35,16 @@ utility nodes: the expectation is over the *instantiated* law, not an unspecifie
 abbrev Shadow2 : Prop :=
   ∀ (id : FinInfluenceDiagram) (R : Type) [CommSemiring R] (κ : id.Kernel R)
       (σ : Strategy id R) (u : Utility id R),
-    expectedUtility κ σ u =
+    (∑ x, joint (strategyKernel κ σ) x * totalUtility u x) =
       ∑ x, ((∏ m, κ m x (x (id.target m))) * ∏ d, (σ d).kernel x (x (id.action d))) *
         ∑ j, u j x
 
 theorem forward1 : Candidate → Shadow1 := fun _ _ _ _ _ _ _ => rfl
 
-theorem forward2 : Candidate → Shadow2 := id
+theorem forward2 : Candidate → Shadow2 := fun h id R _ κ σ u => h id R κ σ u
 
-theorem backward : Shadow1 → Shadow2 → Candidate := fun _ h2 => h2
+theorem backward : Shadow1 → Shadow2 → Candidate := fun h1 h2 id R _ κ σ u =>
+  (h1 id R κ σ u).trans (h2 id R κ σ u)
 
 /-- SA-Pass anchor: the cited theorem proves `Candidate` as stated, so a restatement that
 drifts from the proved theorem stops compiling. -/

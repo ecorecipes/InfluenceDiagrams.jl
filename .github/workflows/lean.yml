@@ -50,6 +50,9 @@ jobs:
         run: |
           python3 ../../BayesianNetworks.jl/proofs/scripts/audit.py --self-test
           make audit
+      - name: SA-PASS semantic alignment shadows
+        working-directory: InfluenceDiagrams.jl/proofs
+        run: make shadows
       - name: Committed schema JSON matches the Lean schema terms
         working-directory: InfluenceDiagrams.jl/proofs
         run: lake exe emit_schema --check

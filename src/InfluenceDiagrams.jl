@@ -75,7 +75,10 @@ import BayesianNetworks: validation_errors, observe, unobserve, do_intervention,
                          parent_space, syntax, spaces, kernels, evidence, history, extras,
                          canonicalize, is_isomorphic, marginal, joint_distribution,
                          joint_table, missing_kernels, has_semantics, intervened_variables,
-                         is_intervened, schema_json, sample
+                         is_intervened, schema_json, sample,
+                         unroll, horizon, variable_at, time_index, lagged, lag_of,
+                         is_lagged, slice_variables, is_unrolled, initial_network,
+                         transition_network, current_variables, lagged_variables
 import BayesianNetworkFormats: NetworkIR
 import BayesianNetworkInference: Factor, scope
 import EcologicalInterfaces: AbstractUtility, FunctionUtility
@@ -176,6 +179,11 @@ export export_dve_certificate
 export trace_decision_elimination
 # graphics.jl
 export to_graphviz
+# dynamic.jl
+export DynamicInfluenceDiagram, discount_factor, solve_dynamic, sequential_harvest_did
+export unroll, horizon, variable_at, time_index, lagged, lag_of, is_lagged,
+       slice_variables, is_unrolled, initial_network, transition_network,
+       current_variables, lagged_variables
 # examples.jl
 export umbrella_diagram, umbrella_model, reference_grazing_diagram,
        reference_grazing_model, two_stage_diagram, two_stage_model,
@@ -203,6 +211,7 @@ include("certificates.jl")
 include("execution_trace.jl")
 include("formats_bridge.jl")
 include("graphics.jl")
+include("dynamic.jl")
 include("examples.jl")
 
 end # module
