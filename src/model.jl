@@ -37,45 +37,59 @@ julia> strategy(m)   # the original is untouched
 Strategy()
 ```
 """
-struct InfluenceDiagramModel{S<:AbstractInfluenceDiagram}
-    model::BayesModel{S,FiniteSpace,FiniteKernel}
-    utilities::Dict{Symbol,AbstractUtility}
+struct InfluenceDiagramModel{S <: AbstractInfluenceDiagram}
+    model::BayesModel{S, FiniteSpace, FiniteKernel}
+    utilities::Dict{Symbol, AbstractUtility}
     strategy::Strategy
 end
 
-function InfluenceDiagramModel(bm::BayesModel{S,FiniteSpace,FiniteKernel};
-                               utilities::AbstractDict{Symbol}=Dict{Symbol,AbstractUtility}(),
-                               strategy::Strategy=Strategy()) where {S<:AbstractInfluenceDiagram}
-    return InfluenceDiagramModel{S}(bm, Dict{Symbol,AbstractUtility}(utilities), strategy)
+function InfluenceDiagramModel(
+        bm::BayesModel{S, FiniteSpace, FiniteKernel};
+        utilities::AbstractDict{Symbol} = Dict{Symbol, AbstractUtility}(),
+        strategy::Strategy = Strategy()
+    ) where {S <: AbstractInfluenceDiagram}
+    return InfluenceDiagramModel{S}(bm, Dict{Symbol, AbstractUtility}(utilities), strategy)
 end
 
-function InfluenceDiagramModel(id::S;
-                               utilities::AbstractDict{Symbol}=Dict{Symbol,AbstractUtility}(),
-                               strategy::Strategy=Strategy(),
-                               kw...) where {S<:AbstractInfluenceDiagram}
-    return InfluenceDiagramModel(BayesModel(id; kw...); utilities=utilities,
-                                 strategy=strategy)
+function InfluenceDiagramModel(
+        id::S;
+        utilities::AbstractDict{Symbol} = Dict{Symbol, AbstractUtility}(),
+        strategy::Strategy = Strategy(),
+        kw...
+    ) where {S <: AbstractInfluenceDiagram}
+    return InfluenceDiagramModel(
+        BayesModel(id; kw...); utilities = utilities,
+        strategy = strategy
+    )
 end
 
-function _with(m::InfluenceDiagramModel; model=m.model, utilities=m.utilities,
-               strategy=m.strategy)
-    return InfluenceDiagramModel(model; utilities=copy(utilities),
-                                 strategy=Strategy(copy(policies(strategy))))
+function _with(
+        m::InfluenceDiagramModel; model = m.model, utilities = m.utilities,
+        strategy = m.strategy
+    )
+    return InfluenceDiagramModel(
+        model; utilities = copy(utilities),
+        strategy = Strategy(copy(policies(strategy)))
+    )
 end
 
 function Base.:(==)(a::InfluenceDiagramModel, b::InfluenceDiagramModel)
     return a.model == b.model && a.utilities == b.utilities && a.strategy == b.strategy
 end
 function Base.hash(m::InfluenceDiagramModel, h::UInt)
-    return hash(m.strategy,
-                hash(m.utilities, hash(m.model, h)))
+    return hash(
+        m.strategy,
+        hash(m.utilities, hash(m.model, h))
+    )
 end
 
 function Base.show(io::IO, m::InfluenceDiagramModel)
     id = syntax(m)
-    print(io, "InfluenceDiagramModel(", nparts(id, :Variable), " variables, ",
-          nparts(id, :Decision), " decision", nparts(id, :Decision) == 1 ? "" : "s", ", ",
-          nparts(id, :Utility), " utilit", nparts(id, :Utility) == 1 ? "y" : "ies")
+    print(
+        io, "InfluenceDiagramModel(", nparts(id, :Variable), " variables, ",
+        nparts(id, :Decision), " decision", nparts(id, :Decision) == 1 ? "" : "s", ", ",
+        nparts(id, :Utility), " utilit", nparts(id, :Utility) == 1 ? "y" : "ies"
+    )
     nk = length(kernels(m))
     nk == 0 || print(io, ", ", nk, " kernel", nk == 1 ? "" : "s")
     nu = length(m.utilities)
@@ -153,17 +167,19 @@ end
 
 function _information_axes(m::InfluenceDiagramModel, d)
     id = syntax(m)
-    return FiniteAxis[only(factors(space(m, variable_name(id, v))))
-                      for v in decision_information(id, d)]
+    return FiniteAxis[
+        only(factors(space(m, variable_name(id, v))))
+            for v in decision_information(id, d)
+    ]
 end
 
 # Chance kernels
 ################
 
 function bind_kernel(m::InfluenceDiagramModel, b; kw...)
-    return _with(m; model=bind_kernel(m.model, b; kw...))
+    return _with(m; model = bind_kernel(m.model, b; kw...))
 end
-bind_cpt(m::InfluenceDiagramModel, b; kw...) = _with(m; model=bind_cpt(m.model, b; kw...))
+bind_cpt(m::InfluenceDiagramModel, b; kw...) = _with(m; model = bind_cpt(m.model, b; kw...))
 
 # Utilities
 ###########
@@ -181,7 +197,7 @@ node's scope in `utility_position` order, a number for an empty scope) becomes a
 ([`UtilityScopeError`](@ref) otherwise). A node with `NoRef` receives the reference
 `NamedRef(string(name))`, so the returned model carries an updated syntax.
 """
-function bind_utility(m::InfluenceDiagramModel, b::Pair{Symbol,<:AbstractUtility})
+function bind_utility(m::InfluenceDiagramModel, b::Pair{Symbol, <:AbstractUtility})
     name, u = b
     id = syntax(m)
     uid = utility_id(id, name)
@@ -195,14 +211,14 @@ function bind_utility(m::InfluenceDiagramModel, b::Pair{Symbol,<:AbstractUtility
     if utility_ref(id, uid) isa NoRef
         syn = deepcopy(id)
         set_subpart!(syn, uid, :utility_ref, NamedRef(string(name)))
-        model = BayesModel(model; syntax=syn)
+        model = BayesModel(model; syntax = syn)
     end
     us = copy(m.utilities)
     us[name] = u
-    return _with(m; model=model, utilities=us)
+    return _with(m; model = model, utilities = us)
 end
 
-function bind_utility(m::InfluenceDiagramModel, b::Pair{Symbol,<:Union{AbstractArray,Real}})
+function bind_utility(m::InfluenceDiagramModel, b::Pair{Symbol, <:Union{AbstractArray, Real}})
     name, table = b
     uid = utility_id(syntax(m), name)
     axes = _utility_axes(m, uid)
@@ -211,13 +227,13 @@ function bind_utility(m::InfluenceDiagramModel, b::Pair{Symbol,<:Union{AbstractA
     return bind_utility(m, name => TabularUtility(axes, table))
 end
 
-function bind_utility(m::InfluenceDiagramModel, b::Pair{Symbol,<:Function})
+function bind_utility(m::InfluenceDiagramModel, b::Pair{Symbol, <:Function})
     name, f = b
     return bind_utility(m, name => FunctionUtility(utility_scope_names(syntax(m), name), f))
 end
 
 function bind_utility(m::InfluenceDiagramModel, bs::AbstractVector{<:Pair{Symbol}})
-    return foldl(bind_utility, bs; init=m)
+    return foldl(bind_utility, bs; init = m)
 end
 
 # A heterogeneous vector such as `[:U => table, :K => 5.0]` has element type
@@ -225,17 +241,23 @@ end
 # its concrete type dispatches.
 function bind_utility(m::InfluenceDiagramModel, b::Pair{Symbol})
     name, value = b
-    value isa Union{AbstractUtility,AbstractArray,Real,Function} ||
-        throw(UtilityScopeError(name, :value,
-                                Union{AbstractUtility,AbstractArray,Real,Function},
-                                typeof(value)))
+    value isa Union{AbstractUtility, AbstractArray, Real, Function} ||
+        throw(
+        UtilityScopeError(
+            name, :value,
+            Union{AbstractUtility, AbstractArray, Real, Function},
+            typeof(value)
+        )
+    )
     return bind_utility(m, name => value)
 end
 
 function _utility_axes(m::InfluenceDiagramModel, u)
     id = syntax(m)
-    return FiniteAxis[only(factors(space(m, variable_name(id, v))))
-                      for v in utility_scope(id, u)]
+    return FiniteAxis[
+        only(factors(space(m, variable_name(id, v))))
+            for v in utility_scope(id, u)
+    ]
 end
 
 """
@@ -273,8 +295,10 @@ information).
 function deterministic_policy(m::InfluenceDiagramModel, d, spec)
     id = syntax(m)
     did = decision_id(id, d isa Symbol ? d : decision_name(id, d))
-    return DeterministicPolicy(decision_name(id, did), _information_axes(m, did),
-                               _action_axis(m, did), spec)
+    return DeterministicPolicy(
+        decision_name(id, did), _information_axes(m, did),
+        _action_axis(m, did), spec
+    )
 end
 
 """
@@ -286,8 +310,10 @@ method for the rules. Throws [`PolicySignatureError`](@ref).
 function validate_policy(m::InfluenceDiagramModel, d, p::AbstractPolicy)
     id = syntax(m)
     did = _decision_id(id, d)
-    return validate_policy(decision_name(id, did), _information_axes(m, did),
-                           _action_axis(m, did), p)
+    return validate_policy(
+        decision_name(id, did), _information_axes(m, did),
+        _action_axis(m, did), p
+    )
 end
 
 """
@@ -308,8 +334,10 @@ end
 function all_deterministic_policies(m::InfluenceDiagramModel, d)
     id = syntax(m)
     did = _decision_id(id, d)
-    return all_deterministic_policies(decision_name(id, did), _information_axes(m, did),
-                                      _action_axis(m, did))
+    return all_deterministic_policies(
+        decision_name(id, did), _information_axes(m, did),
+        _action_axis(m, did)
+    )
 end
 
 # Strategy enumeration
@@ -352,14 +380,20 @@ function Base.iterate(it::_StrategyIterator, state...)
     next = iterate(it.product, state...)
     next === nothing && return nothing
     choice, s = next
-    σ = Strategy(Dict{Symbol,AbstractPolicy}(it.names[i] => choice[i]
-                                             for i in eachindex(it.names)))
+    σ = Strategy(
+        Dict{Symbol, AbstractPolicy}(
+            it.names[i] => choice[i]
+                for i in eachindex(it.names)
+        )
+    )
     return σ, s
 end
 
 function Base.show(io::IO, it::_StrategyIterator)
-    return print(io, "all_deterministic_strategies(", length(it), " strategies over ",
-                 it.names, ")")
+    return print(
+        io, "all_deterministic_strategies(", length(it), " strategies over ",
+        it.names, ")"
+    )
 end
 
 """
@@ -393,22 +427,32 @@ function all_deterministic_strategies(m::InfluenceDiagramModel)
     # Counted before any policy list is built, which could otherwise exhaust memory.
     total = n_deterministic_strategies(m)
     total > typemax(Int) && throw(PolicySearchTooLargeError(total, typemax(Int)))
-    return _StrategyIterator(Symbol[decision_name(id, d) for d in ds],
-                             Iterators.product((all_deterministic_policies(m, d)
-                                                for d in ds)...))
+    return _StrategyIterator(
+        Symbol[decision_name(id, d) for d in ds],
+        Iterators.product(
+            (
+                all_deterministic_policies(m, d)
+                    for d in ds
+            )...
+        )
+    )
 end
 
 function all_deterministic_strategies(id::AbstractInfluenceDiagram)
     ds = _strategy_decisions(id)
     total = n_deterministic_strategies(id)
     total > typemax(Int) && throw(PolicySearchTooLargeError(total, typemax(Int)))
-    return _StrategyIterator(Symbol[decision_name(id, d) for d in ds],
-                             Iterators.product((_syntax_policies(id, d) for d in ds)...))
+    return _StrategyIterator(
+        Symbol[decision_name(id, d) for d in ds],
+        Iterators.product((_syntax_policies(id, d) for d in ds)...)
+    )
 end
 
 function _syntax_policies(id::AbstractInfluenceDiagram, d::Integer)
-    return all_deterministic_policies(decision_name(id, d), _information_axes(id, d),
-                                      _action_axis(id, d))
+    return all_deterministic_policies(
+        decision_name(id, d), _information_axes(id, d),
+        _action_axis(id, d)
+    )
 end
 
 """
@@ -422,14 +466,24 @@ The number of deterministic strategies, exactly, as a `BigInt`: the product of
 This is the count [`ExhaustivePolicySearch`](@ref) compares with its `max_policies`.
 """
 function n_deterministic_strategies(m::InfluenceDiagramModel)
-    return prod(BigInt[n_deterministic_policies(m, d)
-                       for d in _strategy_decisions(syntax(m))]; init=BigInt(1))
+    return prod(
+        BigInt[
+            n_deterministic_policies(m, d)
+                for d in _strategy_decisions(syntax(m))
+        ]; init = BigInt(1)
+    )
 end
 
 function n_deterministic_strategies(id::AbstractInfluenceDiagram)
-    return prod(BigInt[n_deterministic_policies(_information_axes(id, d),
-                                                _action_axis(id, d))
-                       for d in _strategy_decisions(id)]; init=BigInt(1))
+    return prod(
+        BigInt[
+            n_deterministic_policies(
+                _information_axes(id, d),
+                _action_axis(id, d)
+            )
+                for d in _strategy_decisions(id)
+        ]; init = BigInt(1)
+    )
 end
 
 """
@@ -446,11 +500,11 @@ function set_policy(m::InfluenceDiagramModel, d, p::AbstractPolicy)
     validate_policy(m, name, p)
     ps = copy(policies(m.strategy))
     ps[name] = p
-    return _with(m; strategy=Strategy(ps))
+    return _with(m; strategy = Strategy(ps))
 end
 
 function set_policy(m::InfluenceDiagramModel, σ::Strategy)
-    return foldl((acc, kv) -> set_policy(acc, kv[1], kv[2]), collect(policies(σ)); init=m)
+    return foldl((acc, kv) -> set_policy(acc, kv[1], kv[2]), collect(policies(σ)); init = m)
 end
 
 """
@@ -464,9 +518,9 @@ function unset_policy(m::InfluenceDiagramModel, d)
     name = decision_name(id, _decision_id(id, d))
     ps = copy(policies(m.strategy))
     delete!(ps, name)
-    return _with(m; strategy=Strategy(ps))
+    return _with(m; strategy = Strategy(ps))
 end
-unset_policy(m::InfluenceDiagramModel) = _with(m; strategy=Strategy())
+unset_policy(m::InfluenceDiagramModel) = _with(m; strategy = Strategy())
 
 """
     fix_decision(m::InfluenceDiagramModel, :D => :a) -> InfluenceDiagramModel
@@ -478,7 +532,7 @@ decision, its information set and the syntax stay as they are, only the strategy
 changes. Compare [`do_intervention`](@ref) on an action variable, which removes the
 decision. Throws `UnknownStateError` if `a` is not a state of the action variable.
 """
-function fix_decision(m::InfluenceDiagramModel, f::Pair{Symbol,Symbol})
+function fix_decision(m::InfluenceDiagramModel, f::Pair{Symbol, Symbol})
     d, a = f
     id = syntax(m)
     did = decision_id(id, d)
@@ -487,8 +541,8 @@ function fix_decision(m::InfluenceDiagramModel, f::Pair{Symbol,Symbol})
     return set_policy(m, decision_name(id, did), ConstantPolicy(a))
 end
 
-function fix_decision(m::InfluenceDiagramModel, fs::AbstractVector{<:Pair{Symbol,Symbol}})
-    return foldl(fix_decision, fs; init=m)
+function fix_decision(m::InfluenceDiagramModel, fs::AbstractVector{<:Pair{Symbol, Symbol}})
+    return foldl(fix_decision, fs; init = m)
 end
 
 # Information structure
@@ -532,7 +586,7 @@ julia> information_names(syntax(m), :Drill)   # propagated to the later decision
  :Oil
 ```
 """
-function with_information(m::InfluenceDiagramModel, d, x; no_forgetting::Bool=true)
+function with_information(m::InfluenceDiagramModel, d, x; no_forgetting::Bool = true)
     id = syntax(m)
     did = _decision_id(id, d)
     v = _variable_id(id, x)
@@ -542,15 +596,17 @@ function with_information(m::InfluenceDiagramModel, d, x; no_forgetting::Bool=tr
     if no_forgetting
         ds = decision_order(id)
         k = findfirst(==(did), ds)
-        for later in ds[(k + 1):end]
-            v in decision_information(syn, later) && continue
-            add_information!(syn, later, v)
-            push!(touched, later)
+        if k !== nothing
+            for later in ds[(k + 1):end]
+                v in decision_information(syn, later) && continue
+                add_information!(syn, later, v)
+                push!(touched, later)
+            end
         end
     end
     validate(syn)
-    out = _with(m; model=BayesModel(m.model; syntax=syn))
-    return foldl(unset_policy, touched; init=out)
+    out = _with(m; model = BayesModel(m.model; syntax = syn))
+    return foldl(unset_policy, touched; init = out)
 end
 
 """
@@ -585,8 +641,8 @@ function with_no_forgetting(m::InfluenceDiagramModel)
     missing_arcs = no_forgetting_arcs(syntax(m))
     isempty(missing_arcs) && return m
     syn = with_no_forgetting(syntax(m))
-    out = _with(m; model=BayesModel(m.model; syntax=syn))
-    return foldl(unset_policy, unique(first.(missing_arcs)); init=out)
+    out = _with(m; model = BayesModel(m.model; syntax = syn))
+    return foldl(unset_policy, unique(first.(missing_arcs)); init = out)
 end
 
 function with_no_forgetting(id::AbstractInfluenceDiagram)
@@ -616,14 +672,18 @@ function without_information(m::InfluenceDiagramModel, d, x)
     ids = information_ids(id, did)
     i = findfirst(j -> subpart(id, j, :information_variable) == v, ids)
     i === nothing &&
-        throw(InvalidInformationSetError(decision_name(id, did), variable_name(id, v),
-                                         :unknown))
+        throw(
+        InvalidInformationSetError(
+            decision_name(id, did), variable_name(id, v),
+            :unknown
+        )
+    )
     syn = deepcopy(id)
     rem_part!(syn, :InformationInput, ids[i])
     for (pos, j) in enumerate(information_ids(syn, did))
         set_subpart!(syn, j, :information_position, pos)
     end
-    out = _with(m; model=BayesModel(m.model; syntax=syn))
+    out = _with(m; model = BayesModel(m.model; syntax = syn))
     return unset_policy(out, did)
 end
 
@@ -633,8 +693,10 @@ end
 # Evidence on an action variable is meaningless: the variable has no chance mechanism,
 # so there is nothing to condition. SPEC §41 keeps observation and the decision
 # operations apart, and both solvers rely on it (`_check_solvable`).
-function _check_evidence_variables(id::AbstractInfluenceDiagram,
-                                   ev::AbstractDict{Symbol,Symbol})
+function _check_evidence_variables(
+        id::AbstractInfluenceDiagram,
+        ev::AbstractDict{Symbol, Symbol}
+    )
     for x in sort!(collect(keys(ev)))
         has_variable(id, x) || continue
         d = decision_of(id, variable_id(id, x))
@@ -644,7 +706,7 @@ function _check_evidence_variables(id::AbstractInfluenceDiagram,
     return nothing
 end
 
-_evidence_dict(ev) = Dict{Symbol,Symbol}(ev)
+_evidence_dict(ev) = Dict{Symbol, Symbol}(ev)
 
 """
     observe(m::InfluenceDiagramModel, :X => :x) -> InfluenceDiagramModel
@@ -657,14 +719,16 @@ decision is not observed but chosen, with [`fix_decision`](@ref) or
 """
 function observe(m::InfluenceDiagramModel, ev)
     _check_evidence_variables(syntax(m), _evidence_dict(ev))
-    return _with(m; model=observe(m.model, ev))
+    return _with(m; model = observe(m.model, ev))
 end
-unobserve(m::InfluenceDiagramModel, x::Symbol) = _with(m; model=unobserve(m.model, x))
-unobserve(m::InfluenceDiagramModel) = _with(m; model=unobserve(m.model))
+unobserve(m::InfluenceDiagramModel, x::Symbol) = _with(m; model = unobserve(m.model, x))
+unobserve(m::InfluenceDiagramModel) = _with(m; model = unobserve(m.model))
 
 function _mechanism_record(id::AbstractBayesNet, mech::Integer)
-    return MechanismRecord(mechanism_name(id, mech), kernel_ref(id, mech),
-                           Symbol[variable_name(id, p) for p in inputs(id, mech)])
+    return MechanismRecord(
+        mechanism_name(id, mech), kernel_ref(id, mech),
+        Symbol[variable_name(id, p) for p in inputs(id, mech)]
+    )
 end
 
 """
@@ -681,8 +745,10 @@ a decision. Both are recorded as a `:hard` event in the history; the note of the
 decision case says which decision was removed. Compare [`fix_decision`](@ref), which
 keeps the decision and gives it a constant policy.
 """
-function do_intervention(m::InfluenceDiagramModel, iv::Pair{Symbol,Symbol};
-                         note::AbstractString="")
+function do_intervention(
+        m::InfluenceDiagramModel, iv::Pair{Symbol, Symbol};
+        note::AbstractString = ""
+    )
     x, s = iv
     id = syntax(m)
     v = variable_id(id, x)
@@ -701,18 +767,22 @@ function do_intervention(m::InfluenceDiagramModel, iv::Pair{Symbol,Symbol};
         delete!(ps, dname)
         σ = Strategy(ps)
     end
-    add_part!(syn, :Mechanism; target=v, mechanism_name=hard_intervention_name(x, s),
-              kernel_ref=PointMassRef(s))
+    add_part!(
+        syn, :Mechanism; target = v, mechanism_name = hard_intervention_name(x, s),
+        kernel_ref = PointMassRef(s)
+    )
     added = MechanismRecord(hard_intervention_name(x, s), PointMassRef(s), Symbol[])
-    ev = ModelEvent(:hard, x, removed, added; note=note)
-    model = BayesModel(m.model; syntax=syn, history=vcat(history(m), [ev]))
-    return _with(m; model=model, strategy=σ)
+    ev = ModelEvent(:hard, x, removed, added; note = note)
+    model = BayesModel(m.model; syntax = syn, history = vcat(history(m), [ev]))
+    return _with(m; model = model, strategy = σ)
 end
 
-function do_intervention(m::InfluenceDiagramModel,
-                         ivs::AbstractVector{<:Pair{Symbol,Symbol}};
-                         kw...)
-    return foldl((acc, iv) -> do_intervention(acc, iv; kw...), ivs; init=m)
+function do_intervention(
+        m::InfluenceDiagramModel,
+        ivs::AbstractVector{<:Pair{Symbol, Symbol}};
+        kw...
+    )
+    return foldl((acc, iv) -> do_intervention(acc, iv; kw...), ivs; init = m)
 end
 
 """
@@ -724,27 +794,33 @@ given `parents` (by default the kernel's domain axis names, or the current paren
 and kernel (SPEC §21.3), as in BayesianNetworks.jl. On an action variable the decision
 is removed first, as in [`do_intervention`](@ref). Recorded as a `:soft` event.
 """
-function soft_intervention(m::InfluenceDiagramModel, iv::Pair{Symbol,<:FiniteKernel};
-                           parents::Union{Nothing,AbstractVector{Symbol}}=nothing,
-                           name::Symbol=Symbol("soft[", first(iv), "]"),
-                           note::AbstractString="")
+function soft_intervention(
+        m::InfluenceDiagramModel, iv::Pair{Symbol, <:FiniteKernel};
+        parents::Union{Nothing, AbstractVector{Symbol}} = nothing,
+        name::Symbol = Symbol("soft[", first(iv), "]"),
+        note::AbstractString = ""
+    )
     x, k = iv
     ps = parents === nothing ? Symbol[a.name for a in factors(k.dom)] :
-         collect(Symbol, parents)
-    return soft_intervention(m, x => NamedRef(string(name)); parents=ps, name=name,
-                             kernel=k, note=note)
+        collect(Symbol, parents)
+    return soft_intervention(
+        m, x => NamedRef(string(name)); parents = ps, name = name,
+        kernel = k, note = note
+    )
 end
 
-function soft_intervention(m::InfluenceDiagramModel, iv::Pair{Symbol,<:KernelRef};
-                           parents::Union{Nothing,AbstractVector{Symbol}}=nothing,
-                           name::Symbol=Symbol("soft[", first(iv), "]"), kernel=nothing,
-                           note::AbstractString="")
+function soft_intervention(
+        m::InfluenceDiagramModel, iv::Pair{Symbol, <:KernelRef};
+        parents::Union{Nothing, AbstractVector{Symbol}} = nothing,
+        name::Symbol = Symbol("soft[", first(iv), "]"), kernel = nothing,
+        note::AbstractString = ""
+    )
     x, ref = iv
     id = syntax(m)
     v = variable_id(id, x)
     ps = parents === nothing ?
-         Symbol[variable_name(id, p) for p in BayesianNetworks.parents(id, v)] :
-         collect(Symbol, parents)
+        Symbol[variable_name(id, p) for p in BayesianNetworks.parents(id, v)] :
+        collect(Symbol, parents)
     syn = deepcopy(id)
     old = mechanism_of(syn, v)
     removed = old === nothing ? nothing : _mechanism_record(syn, old)
@@ -759,14 +835,14 @@ function soft_intervention(m::InfluenceDiagramModel, iv::Pair{Symbol,<:KernelRef
         delete!(ps2, dname)
         σ = Strategy(ps2)
     end
-    add_mechanism!(syn, v; inputs=ps, name=name, kernel_ref=ref)
+    add_mechanism!(syn, v; inputs = ps, name = name, kernel_ref = ref)
     validate(syn)
     ks = copy(kernels(m))
     kernel === nothing || (ks[ref] = kernel)
-    ev = ModelEvent(:soft, x, removed, MechanismRecord(name, ref, ps); note=note)
-    model = BayesModel(m.model; syntax=syn, kernels=ks, history=vcat(history(m), [ev]))
+    ev = ModelEvent(:soft, x, removed, MechanismRecord(name, ref, ps); note = note)
+    model = BayesModel(m.model; syntax = syn, kernels = ks, history = vcat(history(m), [ev]))
     validate(model)   # the new kernel must fit the new mechanism
-    return _with(m; model=model, strategy=σ)
+    return _with(m; model = model, strategy = σ)
 end
 
 # Validation
@@ -789,11 +865,15 @@ complete ([`IncompleteStrategyError`](@ref), item 10). The first violation is th
 read with `read_influence_diagram(path; atol = 1e-6)` keeps rows that are off by up to
 `1e-6` and has to be validated with the same `atol`).
 """
-function validate(m::InfluenceDiagramModel; closed::Bool=false, unique_names::Bool=false,
-                  semantics::Bool=false, strategy::Bool=false,
-                  atol::Real=BayesianNetworks.DEFAULT_ATOL)
-    validate(m.model; closed=closed, unique_names=unique_names, semantics=semantics,
-             atol=atol)
+function validate(
+        m::InfluenceDiagramModel; closed::Bool = false, unique_names::Bool = false,
+        semantics::Bool = false, strategy::Bool = false,
+        atol::Real = BayesianNetworks.DEFAULT_ATOL
+    )
+    validate(
+        m.model; closed = closed, unique_names = unique_names, semantics = semantics,
+        atol = atol
+    )
     id = syntax(m)
     _check_evidence_variables(id, evidence(m))
     for u in utilities(id)

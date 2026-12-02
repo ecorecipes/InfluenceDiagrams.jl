@@ -70,9 +70,9 @@ true
 ```
 """
 struct DecisionContext
-    prior::Union{Nothing,Pair{Vector{Symbol},Array{Float64}}}
-    terminal::Union{Nothing,Pair{Vector{Symbol},Array{Float64}}}
-    function DecisionContext(; prior=nothing, terminal=nothing)
+    prior::Union{Nothing, Pair{Vector{Symbol}, Array{Float64}}}
+    terminal::Union{Nothing, Pair{Vector{Symbol}, Array{Float64}}}
+    function DecisionContext(; prior = nothing, terminal = nothing)
         return new(_context_table(prior, :prior), _context_table(terminal, :terminal))
     end
 end
@@ -119,10 +119,12 @@ end
 # The exogenous variables of a diagram: neither the target of a mechanism nor an action
 # variable, in part order.
 function _exogenous_names(id::AbstractInfluenceDiagram)
-    return Symbol[variable_name(id, v)
-                  for v in parts(id, :Variable)
-                  if isempty(incident(id, v, :target)) &&
-                     isempty(incident(id, v, :decision_variable))]
+    return Symbol[
+        variable_name(id, v)
+            for v in parts(id, :Variable)
+            if isempty(incident(id, v, :target)) &&
+            isempty(incident(id, v, :decision_variable))
+    ]
 end
 
 # Evidence and a context together are out of scope.
@@ -173,15 +175,19 @@ function _with_terminal(m::InfluenceDiagramModel, terminal)
         throw(ArgumentError("the model already has a utility node named $(repr(_TERMINAL_UTILITY)), which a decision context reserves"))
     distinct = unique(vars)
     at = Int[findfirst(==(x), distinct) for x in vars]
-    reduced = Array{Float64}(undef,
-                             Tuple(size(table, findfirst(==(x), vars)) for x in distinct))
+    reduced = Array{Float64}(
+        undef,
+        Tuple(size(table, findfirst(==(x), vars)) for x in distinct)
+    )
     for ci in CartesianIndices(reduced)
         reduced[ci] = table[ntuple(i -> ci[at[i]], length(vars))...]
     end
     syn = deepcopy(id)
-    add_utility!(syn, _TERMINAL_UTILITY; scope=distinct)
-    return bind_utility(_with(m; model=BayesModel(m.model; syntax=syn)),
-                        _TERMINAL_UTILITY => reduced)
+    add_utility!(syn, _TERMINAL_UTILITY; scope = distinct)
+    return bind_utility(
+        _with(m; model = BayesModel(m.model; syntax = syn)),
+        _TERMINAL_UTILITY => reduced
+    )
 end
 
 # The reference decomposition of a contextual expected utility: one closed model per joint
@@ -189,16 +195,16 @@ end
 # intervention and the terminal added as a utility node, with its weight `μ(x)`. Checks the
 # context first.
 function _context_cases(m::InfluenceDiagramModel, c::DecisionContext; atol::Real)
-    _check_context(m, c; atol=atol)
+    _check_context(m, c; atol = atol)
     mt = _with_terminal(m, c.terminal)
-    c.prior === nothing && return Tuple{Float64,InfluenceDiagramModel}[(1.0, mt)]
+    c.prior === nothing && return Tuple{Float64, InfluenceDiagramModel}[(1.0, mt)]
     vars, table = c.prior
     labels = [only(factors(space(m, x))).labels for x in vars]
-    cases = Tuple{Float64,InfluenceDiagramModel}[]
+    cases = Tuple{Float64, InfluenceDiagramModel}[]
     for ci in CartesianIndices(table)
         w = table[ci]
         w == 0 && continue
-        fixed = Pair{Symbol,Symbol}[vars[i] => labels[i][ci[i]] for i in eachindex(vars)]
+        fixed = Pair{Symbol, Symbol}[vars[i] => labels[i][ci[i]] for i in eachindex(vars)]
         push!(cases, (w, do_intervention(mt, fixed)))
     end
     return cases
@@ -206,17 +212,27 @@ end
 
 # `Σ_x μ(x) EU(σ | x)` over the cases of `_context_cases`, each by the reference algorithm
 # (or the stable one, with a compensated outer sum).
-function _contextual_expected_utility(cases, σ::Strategy; max_states::Integer, atol::Real,
-                                      stable::Bool)
-    terms = Float64[w * expected_utility(mx, σ; max_states=max_states, atol=atol,
-                                         stable=stable)
-                    for (w, mx) in cases]
+function _contextual_expected_utility(
+        cases, σ::Strategy; max_states::Integer, atol::Real,
+        stable::Bool
+    )
+    terms = Float64[
+        w * expected_utility(
+            mx, σ; max_states = max_states, atol = atol,
+            stable = stable
+        )
+            for (w, mx) in cases
+    ]
     length(terms) == 1 && return only(terms)
     stable || return sum(terms)
-    scale = maximum(abs, terms; init=0.0)
+    scale = maximum(abs, terms; init = 0.0)
     result = iszero(scale) ? 0.0 : scale * _compensated_sum(t / scale for t in terms)
     isfinite(result) ||
-        throw(UtilityScopeError(:total, :value, "finite representable expected utility",
-                                result))
+        throw(
+        UtilityScopeError(
+            :total, :value, "finite representable expected utility",
+            result
+        )
+    )
     return result
 end

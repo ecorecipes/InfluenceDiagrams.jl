@@ -16,31 +16,43 @@ element type (`Rational`); other real tables are stored as `Float64` unless an e
 type parameter `T` is supplied. Throws [`UtilityScopeError`](@ref) (`what == :table`) for
 a table of the wrong size.
 """
-struct TabularUtility{T<:Real} <: AbstractUtility
+struct TabularUtility{T <: Real} <: AbstractUtility
     scope::Vector{FiniteAxis}
     table::Array{T}
-    function TabularUtility{T}(scope::AbstractVector{FiniteAxis},
-                               table::AbstractArray{<:Real}) where {T<:Real}
+    function TabularUtility{T}(
+            scope::AbstractVector{FiniteAxis},
+            table::AbstractArray{<:Real}
+        ) where {T <: Real}
         expected = Tuple(length(a) for a in scope)
         size(table) == expected ||
-            throw(UtilityScopeError(isempty(scope) ? :utility : first(scope).name, :table,
-                                    expected, size(table)))
+            throw(
+            UtilityScopeError(
+                isempty(scope) ? :utility : first(scope).name, :table,
+                expected, size(table)
+            )
+        )
         allunique([a.name for a in scope]) ||
-            throw(UtilityScopeError(first(scope).name, :duplicate,
-                                    unique([a.name for a in scope]),
-                                    [a.name for a in scope]))
+            throw(
+            UtilityScopeError(
+                first(scope).name, :duplicate,
+                unique([a.name for a in scope]),
+                [a.name for a in scope]
+            )
+        )
         return new{T}(collect(FiniteAxis, scope), convert(Array{T}, collect(table)))
     end
 end
 
-function TabularUtility(scope::AbstractVector{FiniteAxis},
-                        table::AbstractArray{T}) where {T<:Real}
+function TabularUtility(
+        scope::AbstractVector{FiniteAxis},
+        table::AbstractArray{T}
+    ) where {T <: Real}
     S = T <: Rational ? T : Float64
     return TabularUtility{S}(scope, table)
 end
 
 TabularUtility(scope::AbstractVector{FiniteAxis}, x::Real) = TabularUtility(scope, fill(x))
-function TabularUtility{T}(scope::AbstractVector{FiniteAxis}, x::Real) where {T<:Real}
+function TabularUtility{T}(scope::AbstractVector{FiniteAxis}, x::Real) where {T <: Real}
     return TabularUtility{T}(scope, fill(x))
 end
 
@@ -52,8 +64,12 @@ end
 
 function _require_scope(u::FunctionUtility)
     u.scope === nothing &&
-        throw(ArgumentError("FunctionUtility has no scope; construct with " *
-                            "`FunctionUtility(scope, f)` for influence-diagram utilities"))
+        throw(
+        ArgumentError(
+            "FunctionUtility has no scope; construct with " *
+                "`FunctionUtility(scope, f)` for influence-diagram utilities"
+        )
+    )
     return u.scope
 end
 
@@ -76,8 +92,12 @@ a real number.
 """
 function utility_value(u::TabularUtility, labels::Symbol...)
     length(labels) == length(u.scope) ||
-        throw(UtilityScopeError(isempty(u.scope) ? :utility : first(u.scope).name, :scope,
-                                length(u.scope), length(labels)))
+        throw(
+        UtilityScopeError(
+            isempty(u.scope) ? :utility : first(u.scope).name, :scope,
+            length(u.scope), length(labels)
+        )
+    )
     idx = ntuple(i -> label_index(u.scope[i], labels[i]), length(labels))
     return u.table[idx...]
 end
@@ -85,16 +105,24 @@ end
 function utility_value(u::FunctionUtility, labels::Symbol...)
     sc = _require_scope(u)
     length(labels) == length(sc) ||
-        throw(UtilityScopeError(isempty(sc) ? :utility : first(sc), :scope,
-                                length(sc), length(labels)))
+        throw(
+        UtilityScopeError(
+            isempty(sc) ? :utility : first(sc), :scope,
+            length(sc), length(labels)
+        )
+    )
     v = u.f(labels...)
     v isa Real ||
-        throw(UtilityScopeError(isempty(sc) ? :utility : first(sc), :value,
-                                Real, typeof(v)))
+        throw(
+        UtilityScopeError(
+            isempty(sc) ? :utility : first(sc), :value,
+            Real, typeof(v)
+        )
+    )
     return Float64(v)
 end
 
-function utility_value(u::AbstractUtility, assignment::AbstractDict{Symbol,Symbol})
+function utility_value(u::AbstractUtility, assignment::AbstractDict{Symbol, Symbol})
     sc = scope(u)
     return utility_value(u, ntuple(i -> assignment[sc[i]], length(sc))...)
 end
@@ -110,16 +138,24 @@ utility_table(u::TabularUtility) = u.table
 
 function utility_table(u::TabularUtility, axes::AbstractVector{FiniteAxis})
     axes == u.scope ||
-        throw(UtilityScopeError(isempty(u.scope) ? :utility : first(u.scope).name, :scope,
-                                u.scope, axes))
+        throw(
+        UtilityScopeError(
+            isempty(u.scope) ? :utility : first(u.scope).name, :scope,
+            u.scope, axes
+        )
+    )
     return u.table
 end
 
 function utility_table(u::FunctionUtility, axes::AbstractVector{FiniteAxis})
     sc = _require_scope(u)
     [a.name for a in axes] == sc ||
-        throw(UtilityScopeError(isempty(sc) ? :utility : first(sc), :scope,
-                                sc, [a.name for a in axes]))
+        throw(
+        UtilityScopeError(
+            isempty(sc) ? :utility : first(sc), :scope,
+            sc, [a.name for a in axes]
+        )
+    )
     dims = Tuple(length(a) for a in axes)
     table = Array{Float64}(undef, dims)
     for ci in CartesianIndices(dims)

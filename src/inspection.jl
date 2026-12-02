@@ -22,7 +22,7 @@ decisions(id::AbstractInfluenceDiagram) = collect(parts(id, :Decision))
 
 Names of all decisions, in part-id order.
 """
-decision_names(id::AbstractInfluenceDiagram) = collect(subpart(id, :decision_name))
+decision_names(id::AbstractInfluenceDiagram) = [decision_name(id, d) for d in parts(id, :Decision)]
 
 """
     decision_name(id, d) -> Symbol
@@ -30,8 +30,11 @@ decision_names(id::AbstractInfluenceDiagram) = collect(subpart(id, :decision_nam
 Name of decision `d` (id or name).
 """
 function decision_name(id::AbstractInfluenceDiagram, d)
-    return subpart(id, _decision_id(id, d),
-                   :decision_name)
+    did = _decision_id(id, d)
+    name = subpart(id, did, :decision_name)
+    (name === nothing || name isa ACSets.AttrVar) &&
+        throw(MissingAttributeError(:Decision, did, :decision_name))
+    return name
 end
 
 """
@@ -55,8 +58,12 @@ function decision_of(id::AbstractInfluenceDiagram, v)
     ds = incident(id, vid, :decision_variable)
     isempty(ds) && return nothing
     length(ds) > 1 &&
-        throw(DecisionUniquenessError(subpart(id, ds[2], :decision_name),
-                                      variable_name(id, vid), :duplicate_decision))
+        throw(
+        DecisionUniquenessError(
+            decision_name(id, ds[2]),
+            variable_name(id, vid), :duplicate_decision
+        )
+    )
     return first(ds)
 end
 
@@ -77,7 +84,7 @@ end
 """
 function information_ids(id::AbstractInfluenceDiagram, d)
     ids = collect(incident(id, _decision_id(id, d), :information_decision))
-    return sort!(ids; by=i -> (subpart(id, i, :information_position), i))
+    return sort!(ids; by = i -> (subpart(id, i, :information_position), i))
 end
 
 """
@@ -115,8 +122,10 @@ end
 Names of the action variables, in decision part-id order.
 """
 function action_names(id::AbstractInfluenceDiagram)
-    return Symbol[variable_name(id, v)
-                  for v in action_variables(id)]
+    return Symbol[
+        variable_name(id, v)
+            for v in action_variables(id)
+    ]
 end
 
 """
@@ -125,8 +134,10 @@ end
 Part ids of the variables that are not controlled by any decision.
 """
 function chance_variables(id::AbstractInfluenceDiagram)
-    return filter(v -> !is_decision(id, v),
-                  variables(id))
+    return filter(
+        v -> !is_decision(id, v),
+        variables(id)
+    )
 end
 
 """
@@ -135,8 +146,10 @@ end
 Names of the chance variables, in part-id order.
 """
 function chance_names(id::AbstractInfluenceDiagram)
-    return Symbol[variable_name(id, v)
-                  for v in chance_variables(id)]
+    return Symbol[
+        variable_name(id, v)
+            for v in chance_variables(id)
+    ]
 end
 
 # Utilities
@@ -154,7 +167,7 @@ utilities(id::AbstractInfluenceDiagram) = collect(parts(id, :Utility))
 
 Names of all utility nodes, in part-id order.
 """
-utility_names(id::AbstractInfluenceDiagram) = collect(subpart(id, :utility_name))
+utility_names(id::AbstractInfluenceDiagram) = [utility_name(id, u) for u in parts(id, :Utility)]
 
 """
     utility_name(id, u) -> Symbol
@@ -162,8 +175,11 @@ utility_names(id::AbstractInfluenceDiagram) = collect(subpart(id, :utility_name)
 Name of utility node `u` (id or name).
 """
 function utility_name(id::AbstractInfluenceDiagram, u)
-    return subpart(id, _utility_id(id, u),
-                   :utility_name)
+    uid = _utility_id(id, u)
+    name = subpart(id, uid, :utility_name)
+    (name === nothing || name isa ACSets.AttrVar) &&
+        throw(MissingAttributeError(:Utility, uid, :utility_name))
+    return name
 end
 
 """
@@ -171,7 +187,13 @@ end
 
 The `utility_ref` attribute of utility node `u` (id or name).
 """
-utility_ref(id::AbstractInfluenceDiagram, u) = subpart(id, _utility_id(id, u), :utility_ref)
+function utility_ref(id::AbstractInfluenceDiagram, u)
+    uid = _utility_id(id, u)
+    ref = subpart(id, uid, :utility_ref)
+    (ref === nothing || ref isa ACSets.AttrVar) &&
+        throw(MissingAttributeError(:Utility, uid, :utility_ref))
+    return ref
+end
 
 """
     utility_input_ids(id, u) -> Vector{Int}
@@ -180,7 +202,7 @@ utility_ref(id::AbstractInfluenceDiagram, u) = subpart(id, _utility_id(id, u), :
 """
 function utility_input_ids(id::AbstractInfluenceDiagram, u)
     ids = collect(incident(id, _utility_id(id, u), :utility_node))
-    return sort!(ids; by=i -> (subpart(id, i, :utility_position), i))
+    return sort!(ids; by = i -> (subpart(id, i, :utility_position), i))
 end
 
 """
@@ -211,8 +233,10 @@ end
 The explicit `earlier => later` decision precedence rows, as decision part ids.
 """
 function precedences(id::AbstractInfluenceDiagram)
-    return Pair{Int,Int}[subpart(id, p, :earlier) => subpart(id, p, :later)
-                         for p in parts(id, :DecisionPrecedence)]
+    return Pair{Int, Int}[
+        subpart(id, p, :earlier) => subpart(id, p, :later)
+            for p in parts(id, :DecisionPrecedence)
+    ]
 end
 
 """
@@ -230,8 +254,10 @@ Acyclicity is weaker than no-forgetting: see [`no_forgetting_arcs`](@ref). Infor
 function information_graph(id::AbstractInfluenceDiagram)
     g = _arc_graph(id)
     for p in parts(id, :DecisionPrecedence)
-        add_edge!(g, subpart(id, subpart(id, p, :earlier), :decision_variable),
-                  subpart(id, subpart(id, p, :later), :decision_variable))
+        add_edge!(
+            g, subpart(id, subpart(id, p, :earlier), :decision_variable),
+            subpart(id, subpart(id, p, :later), :decision_variable)
+        )
     end
     return g
 end
@@ -241,8 +267,10 @@ function _arc_graph(id::AbstractInfluenceDiagram)
     g = variable_graph(id)
     for i in parts(id, :InformationInput)
         d = subpart(id, i, :information_decision)
-        add_edge!(g, subpart(id, i, :information_variable),
-                  subpart(id, d, :decision_variable))
+        add_edge!(
+            g, subpart(id, i, :information_variable),
+            subpart(id, d, :decision_variable)
+        )
     end
     return g
 end
@@ -258,7 +286,7 @@ function _kahn(g::SimpleDiGraph)
         push!(succ[s], t)
         indegree[t] += 1
     end
-    ready = sort!(findall(==(0), indegree); rev=true)
+    ready = sort!(findall(==(0), indegree); rev = true)
     order = Int[]
     while !isempty(ready)
         v = pop!(ready)
@@ -267,7 +295,7 @@ function _kahn(g::SimpleDiGraph)
             indegree[t] -= 1
             if indegree[t] == 0
                 push!(ready, t)
-                sort!(ready; rev=true)
+                sort!(ready; rev = true)
             end
         end
     end
@@ -306,15 +334,21 @@ function decision_order(id::AbstractInfluenceDiagram)
     if !isempty(remaining)
         _, causal_remaining = _kahn(variable_graph(id))
         isempty(causal_remaining) ||
-            throw(CyclicBayesNetError(variable_name.(Ref(id), causal_remaining),
-                                      causal_remaining))
-        ds = [decision_name(id, d)
-              for d in decisions(id)
-              if subpart(id, d, :decision_variable) in remaining]
+            throw(
+            CyclicBayesNetError(
+                variable_name.(Ref(id), causal_remaining),
+                causal_remaining
+            )
+        )
+        ds = [
+            decision_name(id, d)
+                for d in decisions(id)
+                if subpart(id, d, :decision_variable) in remaining
+        ]
         throw(DecisionPrecedenceCycleError(ds))
     end
-    position = Dict{Int,Int}(v => i for (i, v) in enumerate(order))
-    return sort(decisions(id); by=d -> (position[subpart(id, d, :decision_variable)], d))
+    position = Dict{Int, Int}(v => i for (i, v) in enumerate(order))
+    return sort(decisions(id); by = d -> (position[subpart(id, d, :decision_variable)], d))
 end
 
 # No-forgetting
@@ -354,7 +388,7 @@ julia> no_forgetting_arcs(id)
 """
 function no_forgetting_arcs(id::AbstractInfluenceDiagram)
     ds = decision_order(id)
-    out = Pair{Symbol,Symbol}[]
+    out = Pair{Symbol, Symbol}[]
     known = Int[]
     for d in ds
         have = Set(decision_information(id, d))

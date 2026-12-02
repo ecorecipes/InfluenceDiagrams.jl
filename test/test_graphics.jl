@@ -18,9 +18,11 @@
         @test shapes == ["box", "diamond", "ellipse", "ellipse"]
         # states are labelled by default and suppressed on request
         @test any(n -> occursin("sunny", n.attrs[:label]), _nodes(g))
-        @test !any(n -> occursin("sunny", n.attrs[:label]),
-                   _nodes(to_graphviz(id; states=false)))
-        @test occursin("rankdir", sprint(show, to_graphviz(id; rankdir="LR")))
+        @test !any(
+            n -> occursin("sunny", n.attrs[:label]),
+            _nodes(to_graphviz(id; states = false))
+        )
+        @test occursin("rankdir", sprint(show, to_graphviz(id; rankdir = "LR")))
     end
 
     @testset "models carry evidence and interventions" begin
@@ -34,10 +36,12 @@
         @test length(doubled) == 1
         @test occursin("do(Weather = rainy)", only(doubled).attrs[:label])
         # explicit keyword overrides and attribute merging
-        g2 = to_graphviz(umbrella_diagram(); intervened=[:Weather],
-                         graph_attrs=Dict(:bgcolor => "white"),
-                         node_attrs=Dict(:fontsize => "9"),
-                         edge_attrs=Dict(:color => "grey"), name="Umbrella")
+        g2 = to_graphviz(
+            umbrella_diagram(); intervened = [:Weather],
+            graph_attrs = Dict(:bgcolor => "white"),
+            node_attrs = Dict(:fontsize => "9"),
+            edge_attrs = Dict(:color => "grey"), name = "Umbrella"
+        )
         @test g2.name == "Umbrella"
         @test g2.graph_attrs[:bgcolor] == "white"
         @test g2.node_attrs[:fontsize] == "9"
@@ -50,7 +54,7 @@
             g = to_graphviz(id)
             @test length(_nodes(g)) == nparts(id, :Variable) + nparts(id, :Utility)
             @test length([e for e in _edges(g) if get(e.attrs, :style, "") == "dashed"]) ==
-                  nparts(id, :InformationInput)
+                nparts(id, :InformationInput)
             @test !isempty(sprint(show, g))
         end
     end

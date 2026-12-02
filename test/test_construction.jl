@@ -36,19 +36,21 @@
         @test utility_ref(id, :U) == NoRef()
         @test utility_scope_names(id, :U) == [:Weather, :Umbrella]
         @test utility_scope(id, 1) ==
-              [variable_id(id, :Weather), variable_id(id, :Umbrella)]
+            [variable_id(id, :Weather), variable_id(id, :Umbrella)]
         @test_throws UnknownUtilityError utility_id(id, :V)
     end
 
     @testset "decision names can differ from variable names" begin
-        d = influence_diagram(:X => [:a, :b], :A => [:go, :stop];
-                              mechanisms=[:X => Symbol[]], closed=false)
-        add_decision!(d, :A; information=[:X], name=:Choose)
+        d = influence_diagram(
+            :X => [:a, :b], :A => [:go, :stop];
+            mechanisms = [:X => Symbol[]], closed = false
+        )
+        add_decision!(d, :A; information = [:X], name = :Choose)
         @test decision_names(d) == [:Choose]
         @test decision_id(d, :Choose) == 1
         @test decision_id(d, :A) == 1          # by action variable
         @test information_names(d, :A) == [:X]
-        add_utility!(d, :V; scope=[:A])
+        add_utility!(d, :V; scope = [:A])
         add_utility_input!(d, :V, :X)
         @test utility_scope_names(d, :V) == [:A, :X]
         @test subpart(d, :utility_position) == [1, 2]
@@ -61,12 +63,14 @@
         t = two_stage_diagram()
         @test decision_names(t) == [:Test, :Drill]
         @test decision_order(t) == [decision_id(t, :Test), decision_id(t, :Drill)]
-        @test precedences(t) == Pair{Int,Int}[]
+        @test precedences(t) == Pair{Int, Int}[]
         # Two unordered decisions: explicit precedence decides.
-        u = influence_diagram(:A => [:a1, :a2], :B => [:b1, :b2], :X => [:x1, :x2];
-                              mechanisms=[:X => (:A, :B)],
-                              decisions=[:A => Symbol[], :B => Symbol[]],
-                              utilities=[:U => :X], precedence=[:B => :A])
+        u = influence_diagram(
+            :A => [:a1, :a2], :B => [:b1, :b2], :X => [:x1, :x2];
+            mechanisms = [:X => (:A, :B)],
+            decisions = [:A => Symbol[], :B => Symbol[]],
+            utilities = [:U => :X], precedence = [:B => :A]
+        )
         @test precedences(u) == [decision_id(u, :B) => decision_id(u, :A)]
         @test decision_order(u) == [decision_id(u, :B), decision_id(u, :A)]
         @test validate(u) === nothing
@@ -85,16 +89,20 @@
     end
 
     @testset "closed keyword" begin
-        open_id = influence_diagram(:X => [:a, :b], :D => [:d1, :d2];
-                                    decisions=[:D => :X], closed=false)
+        open_id = influence_diagram(
+            :X => [:a, :b], :D => [:d1, :d2];
+            decisions = [:D => :X], closed = false
+        )
         @test !has_mechanism(open_id, :X)
-        @test_throws MissingMechanismError validate(open_id; closed=true)
+        @test_throws MissingMechanismError validate(open_id; closed = true)
         @test validate(open_id) === nothing
     end
 
     @testset "show" begin
         @test occursin("InfluenceDiagramModel", sprint(show, umbrella_model()))
-        @test occursin("Umbrella",
-                       sprint(show, Strategy(:Umbrella => ConstantPolicy(:take))))
+        @test occursin(
+            "Umbrella",
+            sprint(show, Strategy(:Umbrella => ConstantPolicy(:take)))
+        )
     end
 end

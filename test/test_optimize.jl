@@ -29,12 +29,15 @@
         @test optimize(perfect).expected_utility ≈ 91.0
         @test optimize(perfect, ExhaustivePolicySearch()).expected_utility ≈ 91.0
         # the exhaustive backend refuses large searches
-        @test_throws PolicySearchTooLargeError optimize(m,
-                                                        ExhaustivePolicySearch(;
-                                                                               max_policies=7))
+        @test_throws PolicySearchTooLargeError optimize(
+            m,
+            ExhaustivePolicySearch(;
+                max_policies = 7
+            )
+        )
         # brute-force variant
-        @test optimize(m, ExhaustivePolicySearch(; brute_force=true)).expected_utility ≈
-              77.0
+        @test optimize(m, ExhaustivePolicySearch(; brute_force = true)).expected_utility ≈
+            77.0
     end
 
     @testset "umbrella with evidence" begin
@@ -46,10 +49,12 @@
         @test dve.diagnostics.evidence_probability ≈ 0.25
         @test dve.strategy[:Umbrella](:rainy) == :take
         # evidence on a descendant of the action is refused by DVE
-        wet = influence_diagram(:Weather => [:sunny, :rainy], :Umbrella => [:take, :leave],
-                                :Wet => [:no, :yes];
-                                mechanisms=[:Wet => (:Weather, :Umbrella)],
-                                decisions=[:Umbrella => Symbol[]], utilities=[:U => :Wet])
+        wet = influence_diagram(
+            :Weather => [:sunny, :rainy], :Umbrella => [:take, :leave],
+            :Wet => [:no, :yes];
+            mechanisms = [:Wet => (:Weather, :Umbrella)],
+            decisions = [:Umbrella => Symbol[]], utilities = [:U => :Wet]
+        )
         wm = InfluenceDiagramModel(wet)
         wet = zeros(2, 2, 2)   # (Weather, Umbrella, Wet)
         wet[1, 1, :] = [0.9, 0.1]
@@ -59,7 +64,7 @@
         wm = bind_cpt(wm, [:Weather => [0.7, 0.3], :Wet => wet])
         wm = bind_utility(wm, :U => [10.0, 0.0])
         @test optimize(wm).expected_utility ≈
-              optimize(wm, ExhaustivePolicySearch()).expected_utility
+            optimize(wm, ExhaustivePolicySearch()).expected_utility
         @test_throws IrregularDiagramError optimize(observe(wm, :Wet => :no))
     end
 
@@ -75,10 +80,10 @@
         # the optimum beats every fixed action
         for a in (:exclude, :reduce, :maintain)
             @test dve.expected_utility >=
-                  expected_utility(g, :GrazingManagement => a) - 1e-9
+                expected_utility(g, :GrazingManagement => a) - 1.0e-9
         end
         @test dve.diagnostics.policy_scopes[:GrazingManagement] ⊆
-              [:ClimateForecast, :CurrentVegetation]
+            [:ClimateForecast, :CurrentVegetation]
     end
 
     @testset "two-stage sequential decisions" begin
@@ -100,7 +105,7 @@
         # a forgetting diagram is refused: Drill no longer observes Test
         forget = without_information(t, :Drill, :Test)
         @test_throws IrregularDiagramError optimize(forget)
-        @test optimize(forget, ExhaustivePolicySearch()).expected_utility <= 21.0 + 1e-9
+        @test optimize(forget, ExhaustivePolicySearch()).expected_utility <= 21.0 + 1.0e-9
     end
 
     @testset "random tiny diagrams (SPEC section 56 item 6)" begin
@@ -115,8 +120,10 @@
             # decision observes every earlier action, so the exhaustive policy count grows
             # faster than `max_info_states` alone bounds it; samples the oracle cannot
             # afford are skipped rather than the generator being tuned to avoid them.
-            m = random_influence_model(rng; max_actions=4, max_chance_states=5,
-                                       max_info_states=4)
+            m = random_influence_model(
+                rng; max_actions = 4, max_chance_states = 5,
+                max_info_states = 4
+            )
             id = syntax(m)
             acts = [length(states(id, variable_id(id, d))) for d in decision_names(id)]
             ex = try
@@ -128,11 +135,13 @@
             end
             any(>(2), acts) && (multi_action += 1)
             dve = optimize(m)
-            @test isapprox(ex.expected_utility, dve.expected_utility; atol=1e-9)
+            @test isapprox(ex.expected_utility, dve.expected_utility; atol = 1.0e-9)
             # the recovered strategies are both optimal
-            @test isapprox(expected_utility(m, dve.strategy), ex.expected_utility;
-                           atol=1e-9)
-            @test isapprox(expected_utility(m, ex.strategy), ex.expected_utility; atol=1e-9)
+            @test isapprox(
+                expected_utility(m, dve.strategy), ex.expected_utility;
+                atol = 1.0e-9
+            )
+            @test isapprox(expected_utility(m, ex.strategy), ex.expected_utility; atol = 1.0e-9)
             @test is_complete(dve.strategy, syntax(m))
             for (d, p) in policies(dve.strategy)
                 @test p isa DeterministicPolicy
@@ -150,10 +159,12 @@
         g = reference_grazing_model()
         base = optimize(g).expected_utility
         for s in
-            (BayesianNetworkInference.MinDegree(), BayesianNetworkInference.AMDOrder(),
-             BayesianNetworkInference.ExactTreewidth())
-            @test optimize(g, DecisionVariableElimination(; order=s)).expected_utility ≈
-                  base
+            (
+                BayesianNetworkInference.MinDegree(), BayesianNetworkInference.AMDOrder(),
+                BayesianNetworkInference.ExactTreewidth(),
+            )
+            @test optimize(g, DecisionVariableElimination(; order = s)).expected_utility ≈
+                base
         end
         o = strong_elimination_order(g)
         @test length(o) == nparts(syntax(g), :Variable)
@@ -193,28 +204,38 @@ end
     @testset "both backends and expected_utility refuse it" begin
         # evidence smuggled in through the inner BayesModel, bypassing observe
         inner = observe(bayes_model(m), :Umbrella => :leave)
-        bad = InfluenceDiagramModel(inner; utilities=bound_utilities(m))
+        bad = InfluenceDiagramModel(inner; utilities = bound_utilities(m))
         @test_throws EvidenceOnActionError validate(bad)
-        @test_throws EvidenceOnActionError optimize(bad;
-                                                    backend=DecisionVariableElimination())
-        @test_throws EvidenceOnActionError optimize(bad; backend=ExhaustivePolicySearch())
-        @test_throws EvidenceOnActionError expected_utility(bad,
-                                                            Strategy(:Umbrella => ConstantPolicy(:leave)))
+        @test_throws EvidenceOnActionError optimize(
+            bad;
+            backend = DecisionVariableElimination()
+        )
+        @test_throws EvidenceOnActionError optimize(bad; backend = ExhaustivePolicySearch())
+        @test_throws EvidenceOnActionError expected_utility(
+            bad,
+            Strategy(:Umbrella => ConstantPolicy(:leave))
+        )
         # before the fix DVE returned 70.0 with the policy [take, take, take] and
         # exhaustive search 91.59, above the perfect-information optimum of 91
         @test optimize(m).expected_utility ≈ 77.0
-        @test optimize(with_information(without_information(m, :Umbrella, :Forecast),
-                                        :Umbrella, :Weather)).expected_utility ≈ 91.0
+        @test optimize(
+            with_information(
+                without_information(m, :Umbrella, :Forecast),
+                :Umbrella, :Weather
+            )
+        ).expected_utility ≈ 91.0
     end
 end
 
 @testset "No-forgetting: detection, message and repair (Shachter 1986)" begin
     # Two decisions with no information and no precedence: valid, solvable by
     # enumeration, rejected by decision variable elimination.
-    id = influence_diagram(:A => [:a1, :a2], :B => [:b1, :b2], :X => [:x1, :x2];
-                           mechanisms=[:X => (:A, :B)],
-                           decisions=[:A => Symbol[], :B => Symbol[]],
-                           utilities=[:U => :X])
+    id = influence_diagram(
+        :A => [:a1, :a2], :B => [:b1, :b2], :X => [:x1, :x2];
+        mechanisms = [:X => (:A, :B)],
+        decisions = [:A => Symbol[], :B => Symbol[]],
+        utilities = [:U => :X]
+    )
     tab = zeros(2, 2, 2)   # (A, B, X)
     tab[1, 1, :] = [0.9, 0.1]
     tab[1, 2, :] = [0.2, 0.8]
@@ -224,7 +245,7 @@ end
 
     @testset "validate accepts a limited-memory diagram" begin
         @test validate(syntax(m)) === nothing
-        @test validate(m; closed=true, unique_names=true, semantics=true) === nothing
+        @test validate(m; closed = true, unique_names = true, semantics = true) === nothing
         @test !is_no_forgetting(m)
         @test no_forgetting_arcs(m) == [:B => :A]
         @test no_forgetting_arcs(syntax(m)) == no_forgetting_arcs(m)
@@ -232,8 +253,14 @@ end
         @test is_no_forgetting(umbrella_model())
         @test is_no_forgetting(two_stage_model())
         @test isempty(no_forgetting_arcs(reference_grazing_diagram()))
-        @test no_forgetting_arcs(syntax(without_information(two_stage_model(), :Drill,
-                                                            :Test))) == [:Drill => :Test]
+        @test no_forgetting_arcs(
+            syntax(
+                without_information(
+                    two_stage_model(), :Drill,
+                    :Test
+                )
+            )
+        ) == [:Drill => :Test]
     end
 
     @testset "the solver names the repair" begin
@@ -257,8 +284,10 @@ end
         @test is_no_forgetting(fixed)
         @test information_names(syntax(fixed), :B) == [:A]
         @test optimize(fixed).expected_utility ≈ ex.expected_utility ≈ 9.0
-        @test agree_on_reachable(fixed, optimize(fixed).strategy,
-                                 optimize(fixed, ExhaustivePolicySearch()).strategy)
+        @test agree_on_reachable(
+            fixed, optimize(fixed).strategy,
+            optimize(fixed, ExhaustivePolicySearch()).strategy
+        )
         # idempotent, and a no-op on a diagram that already has no-forgetting
         @test with_no_forgetting(fixed) == fixed
         @test with_no_forgetting(two_stage_model()) == two_stage_model()
@@ -274,7 +303,7 @@ end
         @test_throws IrregularDiagramError optimize(forget)
         repaired = with_no_forgetting(forget)
         @test optimize(repaired).expected_utility ≈
-              optimize(repaired, ExhaustivePolicySearch()).expected_utility
+            optimize(repaired, ExhaustivePolicySearch()).expected_utility
         @test optimize(repaired).expected_utility ≈ 21.0
     end
 end
@@ -284,18 +313,18 @@ end
     # DEFAULT_ATOL=1e-8, so a diagram whose rounded CPTs `validate` accepted could be
     # rejected by the tighter check. `nothing` means "follow the normalisation tolerance".
     @test DecisionVariableElimination().atol === nothing
-    @test DecisionVariableElimination(; atol=1e-12).atol == 1e-12
-    @test DecisionVariableElimination(BayesianNetworkInference.MinFill(), 1e-12).atol ==
-          1e-12
-    @test_throws ArgumentError DecisionVariableElimination(; atol=-1.0)
+    @test DecisionVariableElimination(; atol = 1.0e-12).atol == 1.0e-12
+    @test DecisionVariableElimination(BayesianNetworkInference.MinFill(), 1.0e-12).atol ==
+        1.0e-12
+    @test_throws ArgumentError DecisionVariableElimination(; atol = -1.0)
 
     # Rows that differ by less than the normalisation tolerance still solve, and agree with
     # the exhaustive oracle.
-    tab = [0.5 0.5; 0.5 0.5; 0.5+3e-9 0.5-3e-9]
+    tab = [0.5 0.5; 0.5 0.5; 0.5 + 3.0e-9 0.5 - 3.0e-9]
     m = bind_cpt(reference_grazing_model(), :GrazingPressure => tab)
-    validate(m; closed=true, semantics=true)
+    validate(m; closed = true, semantics = true)
     @test optimize(m).expected_utility ≈
-          optimize(m, ExhaustivePolicySearch()).expected_utility
+        optimize(m, ExhaustivePolicySearch()).expected_utility
 
     # The :probability message no longer reads "(variables )" when the decision is the only
     # variable, and says what actually failed.

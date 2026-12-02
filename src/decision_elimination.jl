@@ -113,20 +113,24 @@ What the policy tables are (docs/LEAN-JULIA-DISCREPANCIES-2026-09-30.md):
   the first-label table of Julia's own scores (`solveRepPlanOrdered_table`), which on
   zero-probability rows may differ from the model's.
 """
-struct DecisionVariableElimination{O<:EliminationStrategy} <: DecisionBackend
+struct DecisionVariableElimination{O <: EliminationStrategy} <: DecisionBackend
     order::O
-    atol::Union{Nothing,Float64}
+    atol::Union{Nothing, Float64}
     stable::Bool
 end
 function DecisionVariableElimination(order::EliminationStrategy, atol::Real)
     return DecisionVariableElimination(order, Float64(atol), false)
 end
-function DecisionVariableElimination(; order::EliminationStrategy=MinFill(),
-                                     atol::Union{Nothing,Real}=nothing,
-                                     stable::Bool=false)
+function DecisionVariableElimination(;
+        order::EliminationStrategy = MinFill(),
+        atol::Union{Nothing, Real} = nothing,
+        stable::Bool = false
+    )
     atol === nothing || _check_probability_tolerance(atol)
-    return DecisionVariableElimination(order, atol === nothing ? nothing : Float64(atol),
-                                       stable)
+    return DecisionVariableElimination(
+        order, atol === nothing ? nothing : Float64(atol),
+        stable
+    )
 end
 
 # Blocks
@@ -136,7 +140,7 @@ end
 # `:chance` or `:decision`; the decision blocks hold the action variable's name.
 function _blocks(id::AbstractInfluenceDiagram, ds::Vector{Int})
     n = length(ds)
-    first_seen = Dict{Int,Int}()
+    first_seen = Dict{Int, Int}()
     for (k, d) in enumerate(ds), v in decision_information(id, d)
         is_decision(id, v) && continue
         haskey(first_seen, v) || (first_seen[v] = k)
@@ -145,12 +149,14 @@ function _blocks(id::AbstractInfluenceDiagram, ds::Vector{Int})
     for v in chance_variables(id)
         push!(chance[get(first_seen, v, n + 1)], v)
     end
-    blocks = Pair{Symbol,Vector{Symbol}}[]
+    blocks = Pair{Symbol, Vector{Symbol}}[]
     for k in 1:(n + 1)
         push!(blocks, :chance => Symbol[variable_name(id, v) for v in chance[k]])
         k <= n &&
-            push!(blocks,
-                  :decision => Symbol[variable_name(id, decision_variable(id, ds[k]))])
+            push!(
+            blocks,
+            :decision => Symbol[variable_name(id, decision_variable(id, ds[k]))]
+        )
     end
     return blocks
 end
@@ -165,8 +171,10 @@ variables inside each block ordered by `strategy` on the interaction graph of th
 initial factors (mechanisms and utilities; the actual run reorders each block on the
 current factors, so this is the order a run without fill-in would use).
 """
-function strong_elimination_order(id::AbstractInfluenceDiagram;
-                                  strategy::EliminationStrategy=MinFill())
+function strong_elimination_order(
+        id::AbstractInfluenceDiagram;
+        strategy::EliminationStrategy = MinFill()
+    )
     ds = decision_order(id)
     blocks = _blocks(id, ds)
     fg = _dummy_factor_graph(id)
@@ -182,8 +190,10 @@ function strong_elimination_order(id::AbstractInfluenceDiagram;
 end
 
 function strong_elimination_order(m::InfluenceDiagramModel; kw...)
-    return strong_elimination_order(syntax(m);
-                                    kw...)
+    return strong_elimination_order(
+        syntax(m);
+        kw...
+    )
 end
 
 # Factors with unit tables carrying only the scopes of mechanisms and utilities, for
@@ -193,15 +203,23 @@ function _dummy_factor_graph(id::AbstractInfluenceDiagram)
     ax = v -> FiniteAxis(variable_name(id, v), states(id, v))
     for mech in mechanisms(id)
         vars = unique(vcat(inputs(id, mech), target(id, mech)))
-        push!(fs,
-              Factor(FiniteAxis[ax(v) for v in vars],
-                     ones(Tuple(nstates(id, v) for v in vars))))
+        push!(
+            fs,
+            Factor(
+                FiniteAxis[ax(v) for v in vars],
+                ones(Tuple(nstates(id, v) for v in vars))
+            )
+        )
     end
     for u in utilities(id)
         vars = utility_scope(id, u)
-        push!(fs,
-              Factor(FiniteAxis[ax(v) for v in vars],
-                     ones(Tuple(nstates(id, v) for v in vars))))
+        push!(
+            fs,
+            Factor(
+                FiniteAxis[ax(v) for v in vars],
+                ones(Tuple(nstates(id, v) for v in vars))
+            )
+        )
     end
     return FactorGraph(fs)
 end
@@ -212,18 +230,26 @@ function _block_order(fg::FactorGraph, block::Vector{Symbol}, strategy::Eliminat
     inblock = Set(block)
     keep = Symbol[v for v in present if !(v in inblock)]
     length(keep) == length(present) && return Symbol[]
-    selected = elimination_order(fg, strategy; keep=keep)
+    selected = elimination_order(fg, strategy; keep = keep)
     selected isa AbstractVector{Symbol} ||
-        throw(BayesianNetworkInference.ScopeError(:decision_elimination,
-                                                  "ordering strategy must return a vector of variable names",
-                                                  copy(block)))
+        throw(
+        BayesianNetworkInference.ScopeError(
+            :decision_elimination,
+            "ordering strategy must return a vector of variable names",
+            copy(block)
+        )
+    )
     ordered = collect(selected)
     expected = Symbol[v for v in present if v in inblock]
     allunique(ordered) && length(ordered) == length(expected) &&
         Set(ordered) == Set(expected) ||
-        throw(BayesianNetworkInference.ScopeError(:decision_elimination,
-                                                  "ordering strategy must list each current chance-block variable once and no other variables; expected $(repr(expected)), got $(repr(ordered))",
-                                                  union(expected, ordered)))
+        throw(
+        BayesianNetworkInference.ScopeError(
+            :decision_elimination,
+            "ordering strategy must list each current chance-block variable once and no other variables; expected $(repr(expected)), got $(repr(ordered))",
+            union(expected, ordered)
+        )
+    )
     return ordered
 end
 
@@ -234,8 +260,12 @@ function _check_dve_structure(id::AbstractInfluenceDiagram, ev)
     missing = no_forgetting_arcs(id)
     if !isempty(missing)
         d = first(missing).first
-        throw(IrregularDiagramError(d, Symbol[p.second for p in missing if p.first == d],
-                                    :information))
+        throw(
+            IrregularDiagramError(
+                d, Symbol[p.second for p in missing if p.first == d],
+                :information
+            )
+        )
     end
     observed = Set(variable_id(id, x) for x in keys(ev))
     isempty(observed) && return nothing
@@ -251,9 +281,13 @@ function _check_dve_structure(id::AbstractInfluenceDiagram, ev)
         end
         affected = sort!(collect(intersect(seen, observed)))
         isempty(affected) ||
-            throw(IrregularDiagramError(decision_name(id, d),
-                                        Symbol[variable_name(id, v) for v in affected],
-                                        :evidence))
+            throw(
+            IrregularDiagramError(
+                decision_name(id, d),
+                Symbol[variable_name(id, v) for v in affected],
+                :evidence
+            )
+        )
     end
     return nothing
 end
@@ -274,12 +308,14 @@ which each recovered policy really depends (a subset of its information set).
 `stable=true` selects exact rational bucket arithmetic and adds log evidence,
 ordinary mass classification and exact-constancy diagnostics.
 """
-function decision_elimination(m::InfluenceDiagramModel;
-                              order::EliminationStrategy=MinFill(),
-                              atol::Union{Nothing,Real}=nothing,
-                              normalization_atol::Real=BayesianNetworks.DEFAULT_ATOL,
-                              stable::Bool=false)
-    _check_solvable(m; atol=normalization_atol)
+function decision_elimination(
+        m::InfluenceDiagramModel;
+        order::EliminationStrategy = MinFill(),
+        atol::Union{Nothing, Real} = nothing,
+        normalization_atol::Real = BayesianNetworks.DEFAULT_ATOL,
+        stable::Bool = false
+    )
+    _check_solvable(m; atol = normalization_atol)
     # A row the model was *accepted* with may deviate from summing to one by
     # `normalization_atol`, so it may legitimately vary by about that much across a
     # decision. A constancy check tighter than the tolerance the model passed would reject
@@ -294,20 +330,26 @@ end
 # validated with, which sets the budget for tolerated negative entries. `observer` and
 # `sources` are passed to `_decision_elimination`; the certificate's solution profile uses
 # them.
-function _run_decision_elimination(m::InfluenceDiagramModel, order, eff::Float64,
-                                   normalization_atol::Float64, stable::Bool;
-                                   observer=nothing, sources=nothing)
+function _run_decision_elimination(
+        m::InfluenceDiagramModel, order, eff::Float64,
+        normalization_atol::Float64, stable::Bool;
+        observer = nothing, sources = nothing
+    )
     stable &&
-        return _decision_elimination(m, order, eff, Rational{BigInt}, observer; sources,
-                                     normalization_atol)
+        return _decision_elimination(
+        m, order, eff, Rational{BigInt}, observer; sources,
+        normalization_atol
+    )
     # Evidence mass (ADR 0014): the binary64 run decides nothing when its mass is not a
     # normal positive number, since a positive probability can underflow, nor when a
     # product of nonzero values fell below the normal range (`_checked_product`). Rerun the
     # same bucket schedule in exact rational arithmetic, where only an exact zero raises
     # `ImpossibleEvidenceError`, and record the fallback in the diagnostics.
     try
-        return _decision_elimination(m, order, eff, Float64, observer; sources,
-                                     normalization_atol)
+        return _decision_elimination(
+            m, order, eff, Float64, observer; sources,
+            normalization_atol
+        )
     catch e
         e isa _UnresolvedDecisionMass || rethrow()
     end
@@ -319,12 +361,18 @@ end
 # `stable=true`, which keeps `FactorDomainError` for a negative entry (ADR 0015), it accepts
 # tolerated entries and decides them by the rule the binary64 run follows, on exact values
 # (`_check_tolerated_entries`), as BayesianNetworks' exact run does.
-function _exact_rerun(m::InfluenceDiagramModel, order, eff::Float64,
-                      normalization_atol::Float64; observer=nothing, sources=nothing)
-    sol = _decision_elimination(m, order, eff, Rational{BigInt}, observer; sources,
-                                normalization_atol, tolerated=true)
-    return DecisionSolution(sol.expected_utility, sol.strategy,
-                            merge(sol.diagnostics, (exact_fallback=true,)))
+function _exact_rerun(
+        m::InfluenceDiagramModel, order, eff::Float64,
+        normalization_atol::Float64; observer = nothing, sources = nothing
+    )
+    sol = _decision_elimination(
+        m, order, eff, Rational{BigInt}, observer; sources,
+        normalization_atol, tolerated = true
+    )
+    return DecisionSolution(
+        sol.expected_utility, sol.strategy,
+        merge(sol.diagnostics, (exact_fallback = true,))
+    )
 end
 
 # Whether a mechanism of the model has a tolerated entry in [-atol, 0) (ADR 0007). Only the
@@ -371,7 +419,7 @@ end
 function _may_underflow(factors::AbstractVector{Factor{Float64}})
     bound = 1.0
     for f in factors
-        smallest = minimum((abs(x) for x in f.table if !iszero(x)); init=Inf)
+        smallest = minimum((abs(x) for x in f.table if !iszero(x)); init = Inf)
         isinf(smallest) && return false
         bound *= smallest
         bound < floatmin(Float64) && return true
@@ -398,15 +446,27 @@ function _check_tolerated_entries(pe, ev, conditioned, atol, n, order)
     budget = BayesianNetworks._joint_atol(atol, n)
     if !(pe > budget)
         pe < floatmin(Float64) &&
-            throw(BayesianNetworks.IndeterminatePosteriorError(copy(ev),
-                                                               "a tolerated negative entry lies on a configuration consistent with evidence whose mass is below binary64's normal range"))
+            throw(
+            BayesianNetworks.IndeterminatePosteriorError(
+                copy(ev),
+                "a tolerated negative entry lies on a configuration consistent with evidence whose mass is below binary64's normal range"
+            )
+        )
         mass = pe isa Float64 ? pe : _nearest_binary64(pe)
-        throw(BayesianNetworks.IndeterminatePosteriorError(copy(ev),
-                                                           "the evidence mass $(mass) is within the tolerance budget $(budget) of zero"))
+        throw(
+            BayesianNetworks.IndeterminatePosteriorError(
+                copy(ev),
+                "the evidence mass $(mass) is within the tolerance budget $(budget) of zero"
+            )
+        )
     end
     _negative_product(conditioned, order) &&
-        throw(BayesianNetworks.IndeterminatePosteriorError(copy(ev),
-                                                           "a posterior cell is negative: a tolerated negative entry gives a joint state consistent with the evidence a negative probability"))
+        throw(
+        BayesianNetworks.IndeterminatePosteriorError(
+            copy(ev),
+            "a posterior cell is negative: a tolerated negative entry gives a joint state consistent with the evidence a negative probability"
+        )
+    )
     return nothing
 end
 
@@ -422,8 +482,10 @@ end
 function _takes_part(factors, order)
     pairs = [(_support(f, !iszero), _support(f, <(0))) for f in factors]
     function product((a1, h1), (a2, h2))
-        return (multiply(a1, a2),
-                _or(multiply(h1, a2), multiply(a1, h2)))
+        return (
+            multiply(a1, a2),
+            _or(multiply(h1, a2), multiply(a1, h2)),
+        )
     end
     return only(last(_eliminate_support(pairs, order, product)).table)
 end
@@ -433,8 +495,10 @@ end
 function _negative_product(factors, order)
     pairs = [(_support(f, >(0)), _support(f, <(0))) for f in factors]
     function product((e1, o1), (e2, o2))
-        return (_or(multiply(e1, e2), multiply(o1, o2)),
-                _or(multiply(e1, o2), multiply(o1, e2)))
+        return (
+            _or(multiply(e1, e2), multiply(o1, o2)),
+            _or(multiply(e1, o2), multiply(o1, e2)),
+        )
     end
     return only(last(_eliminate_support(pairs, order, product)).table)
 end
@@ -467,9 +531,11 @@ end
 # negative entries. An exact run refuses a negative entry with `FactorDomainError`, as
 # `stable=true` documents (ADR 0015), unless `tolerated` (the exact rerun of an untrusted
 # binary64 run, `_exact_rerun`).
-function _decision_elimination(m::InfluenceDiagramModel, order, atol, ::Type{T},
-                               observer=nothing; sources=nothing,
-                               normalization_atol::Real, tolerated::Bool=false) where {T}
+function _decision_elimination(
+        m::InfluenceDiagramModel, order, atol, ::Type{T},
+        observer = nothing; sources = nothing,
+        normalization_atol::Real, tolerated::Bool = false
+    ) where {T}
     stable = T == Rational{BigInt}
     # The binary64 run checks every product it forms for underflow.
     product = stable ? _product : _checked_product
@@ -487,19 +553,29 @@ function _decision_elimination(m::InfluenceDiagramModel, order, atol, ::Type{T},
         given = sources === nothing ? nothing : sources(:chance, x)
         factor = given === nothing ? Factor(bound_kernel, ps, x) : given
         if stable
-            bad = findfirst(value -> !(isfinite(value) && (tolerated || value >= 0)),
-                            factor.table)
+            bad = findfirst(
+                value -> !(isfinite(value) && (tolerated || value >= 0)),
+                factor.table
+            )
             bad === nothing ||
-                throw(BayesianNetworkInference.FactorDomainError(:stable_decision_elimination,
-                                                                 copy(factor.vars),
-                                                                 Tuple(bad),
-                                                                 factor.table[bad]))
+                throw(
+                BayesianNetworkInference.FactorDomainError(
+                    :stable_decision_elimination,
+                    copy(factor.vars),
+                    Tuple(bad),
+                    factor.table[bad]
+                )
+            )
         end
         probability = _convert(T, factor)
-        observer === nothing || observer(:input,
-                                         (kind="chance", name=x, parents=ps,
-                                          source=bound_kernel, compiled=factor,
-                                          value=Valuation(probability)))
+        observer === nothing || observer(
+            :input,
+            (
+                kind = "chance", name = x, parents = ps,
+                source = bound_kernel, compiled = factor,
+                value = Valuation(probability),
+            )
+        )
         sliced = condition(probability, ev)
         push!(conditioned, sliced)
         push!(vals, Valuation(sliced))
@@ -513,9 +589,13 @@ function _decision_elimination(m::InfluenceDiagramModel, order, atol, ::Type{T},
         all(isfinite, f.table) ||
             throw(UtilityScopeError(name, :value, "finite utility entries", f.table))
         initial = Valuation(unit_factor(T), _convert(T, f))
-        observer === nothing || observer(:input,
-                                         (kind="utility", name=name, parents=Symbol[],
-                                          source=u, compiled=f, value=initial))
+        observer === nothing || observer(
+            :input,
+            (
+                kind = "utility", name = name, parents = Symbol[],
+                source = u, compiled = f, value = initial,
+            )
+        )
         push!(vals, Valuation(initial.φ, condition(initial.ψ, ev)))
     end
     observer === nothing || observer(:conditioned, vals)
@@ -523,8 +603,8 @@ function _decision_elimination(m::InfluenceDiagramModel, order, atol, ::Type{T},
     blocks = _blocks(id, ds)
     elim = Symbol[]
     max_size = 0
-    policy_scopes = Dict{Symbol,Vector{Symbol}}()
-    ps = Dict{Symbol,AbstractPolicy}()
+    policy_scopes = Dict{Symbol, Vector{Symbol}}()
+    ps = Dict{Symbol, AbstractPolicy}()
     exact_guards = true
     probability_atol = stable ? Rational{BigInt}(atol) : atol
     for (kind, names_) in reverse(blocks)
@@ -545,9 +625,13 @@ function _decision_elimination(m::InfluenceDiagramModel, order, atol, ::Type{T},
                 max_size = max(max_size, length(combined.φ.table), length(combined.ψ.table))
                 reduced = _sum_out(combined, x, product)
                 if observer !== nothing
-                    observer(:chance,
-                             (variable=x, inputs=findall(v -> x in scope(v), vals),
-                              combined=combined, result=reduced))
+                    observer(
+                        :chance,
+                        (
+                            variable = x, inputs = findall(v -> x in scope(v), vals),
+                            combined = combined, result = reduced,
+                        )
+                    )
                 end
                 push!(rest, reduced)
                 vals = rest
@@ -565,11 +649,15 @@ function _decision_elimination(m::InfluenceDiagramModel, order, atol, ::Type{T},
                 push!(a in scope(v) ? touching : rest, v)
             end
             if isempty(touching)
-                ps[dname] = DeterministicPolicy(dname, info, action,
-                                                (labels...) -> first(action.labels))
+                ps[dname] = DeterministicPolicy(
+                    dname, info, action,
+                    (labels...) -> first(action.labels)
+                )
                 policy_scopes[dname] = Symbol[]
-                observer === nothing || observer(:inactive,
-                                                 (variable=a, decision=dname, action=first(action.labels)))
+                observer === nothing || observer(
+                    :inactive,
+                    (variable = a, decision = dname, action = first(action.labels))
+                )
             else
                 # A probability row that underflowed stops a binary64 run here, before
                 # `max_out` would compare its rounded entries.
@@ -577,25 +665,37 @@ function _decision_elimination(m::InfluenceDiagramModel, order, atol, ::Type{T},
                 max_size = max(max_size, length(combined.φ.table), length(combined.ψ.table))
                 if stable && a in combined.φ.vars
                     position = findfirst(==(a), combined.φ.vars)
-                    exact_guards &= maximum(combined.φ.table; dims=position) ==
-                                    minimum(combined.φ.table; dims=position)
+                    exact_guards &= maximum(combined.φ.table; dims = position) ==
+                        minimum(combined.φ.table; dims = position)
                 end
-                reduced, table, pscope = max_out(combined, a; atol=probability_atol)
+                reduced, table, pscope = max_out(combined, a; atol = probability_atol)
                 info_names = [ax.name for ax in info]
                 extra = setdiff(pscope, info_names)
                 isempty(extra) || throw(IrregularDiagramError(dname, extra, :information))
                 pos = Int[findfirst(==(x), info_names) for x in pscope]
-                ps[dname] = DeterministicPolicy(dname, info, action,
-                                                (labels...) -> table[ntuple(j -> label_index(info[pos[j]],
-                                                                                             labels[pos[j]]),
-                                                                            length(pos))...])
+                ps[dname] = DeterministicPolicy(
+                    dname, info, action,
+                    (labels...) -> table[
+                        ntuple(
+                            j -> label_index(
+                                info[pos[j]],
+                                labels[pos[j]]
+                            ),
+                            length(pos)
+                        )...,
+                    ]
+                )
                 policy_scopes[dname] = pscope
                 if observer !== nothing
-                    observer(:decision,
-                             (variable=a, decision=dname,
-                              inputs=findall(v -> a in scope(v), vals),
-                              combined=combined, result=reduced, policy=table,
-                              policy_scope=pscope))
+                    observer(
+                        :decision,
+                        (
+                            variable = a, decision = dname,
+                            inputs = findall(v -> a in scope(v), vals),
+                            combined = combined, result = reduced, policy = table,
+                            policy_scope = pscope,
+                        )
+                    )
                 end
                 push!(rest, reduced)
                 vals = rest
@@ -611,8 +711,10 @@ function _decision_elimination(m::InfluenceDiagramModel, order, atol, ::Type{T},
     # Tolerated negative entries (ADR 0014 decision 4), in a trusted binary64 run and in the
     # exact rerun alike. A prior (no evidence) is exempt: it is the model's own law.
     !isempty(ev) && any(f -> any(<(0), f.table), conditioned) &&
-        _check_tolerated_entries(pe, ev, conditioned, normalization_atol,
-                                 length(variables(id)), elim)
+        _check_tolerated_entries(
+        pe, ev, conditioned, normalization_atol,
+        length(variables(id)), elim
+    )
     # Exact arithmetic: only an exact zero reaches this.
     (isempty(ev) || pe > 0) ||
         throw(BayesianNetworks.ImpossibleEvidenceError(copy(ev)))
@@ -620,33 +722,49 @@ function _decision_elimination(m::InfluenceDiagramModel, order, atol, ::Type{T},
     if stable
         value = _nearest_binary64(meu)
         isfinite(value) ||
-            throw(UtilityScopeError(:total, :value, "finite representable expected utility",
-                                    value))
+            throw(
+            UtilityScopeError(
+                :total, :value, "finite representable expected utility",
+                value
+            )
+        )
         log_mass = _rational_log(pe)
         ordinary_mass = _nearest_binary64(pe)
         status = iszero(pe) ? :zero :
-                 iszero(ordinary_mass) ? :underflow :
-                 isinf(ordinary_mass) ? :overflow : :finite
-        return DecisionSolution(value, Strategy(ps),
-                                (order=elim, max_factor_size=max_size,
-                                 policy_scopes=policy_scopes,
-                                 evidence_probability=ordinary_mass,
-                                 log_evidence_probability=log_mass,
-                                 mass_status=status, arithmetic=:exact_rational,
-                                 exact_probability_guards=exact_guards))
+            iszero(ordinary_mass) ? :underflow :
+            isinf(ordinary_mass) ? :overflow : :finite
+        return DecisionSolution(
+            value, Strategy(ps),
+            (
+                order = elim, max_factor_size = max_size,
+                policy_scopes = policy_scopes,
+                evidence_probability = ordinary_mass,
+                log_evidence_probability = log_mass,
+                mass_status = status, arithmetic = :exact_rational,
+                exact_probability_guards = exact_guards,
+            )
+        )
     end
-    return DecisionSolution(meu, Strategy(ps),
-                            (order=elim, max_factor_size=max_size,
-                             policy_scopes=policy_scopes, evidence_probability=pe))
+    return DecisionSolution(
+        meu, Strategy(ps),
+        (
+            order = elim, max_factor_size = max_size,
+            policy_scopes = policy_scopes, evidence_probability = pe,
+        )
+    )
 end
 
-function optimize(m::InfluenceDiagramModel, b::DecisionVariableElimination;
-                  atol::Real=BayesianNetworks.DEFAULT_ATOL,
-                  context::Union{Nothing,DecisionContext}=nothing)
+function optimize(
+        m::InfluenceDiagramModel, b::DecisionVariableElimination;
+        atol::Real = BayesianNetworks.DEFAULT_ATOL,
+        context::Union{Nothing, DecisionContext} = nothing
+    )
     _active_context(context) === nothing ||
         throw(ArgumentError("DecisionVariableElimination does not take a decision context; optimise against a context with ExhaustivePolicySearch"))
-    return decision_elimination(m; order=b.order, atol=b.atol, normalization_atol=atol,
-                                stable=b.stable)
+    return decision_elimination(
+        m; order = b.order, atol = b.atol, normalization_atol = atol,
+        stable = b.stable
+    )
 end
 
 # Value of information
@@ -670,8 +788,10 @@ default backend on sequential diagrams; for example
 `expected_value_of_information(two_stage_model(), :Oil, :Test)` is 29.0 (it is 24.0 with
 `no_forgetting = false`, where the later decision has to be signalled through the test).
 """
-function expected_value_of_information(m::InfluenceDiagramModel, x, d;
-                                       backend::DecisionBackend=DecisionVariableElimination())
+function expected_value_of_information(
+        m::InfluenceDiagramModel, x, d;
+        backend::DecisionBackend = DecisionVariableElimination()
+    )
     id = syntax(m)
     did = _decision_id(id, d)
     v = _variable_id(id, x)
@@ -712,9 +832,11 @@ diagram keeps no-forgetting and the default backend solves it; on a diagram that
 forgets, both optimisations throw [`IrregularDiagramError`](@ref) and either
 [`with_no_forgetting`](@ref) or [`ExhaustivePolicySearch`](@ref) is needed.
 """
-function expected_value_of_perfect_information(m::InfluenceDiagramModel, d;
-                                               variables=admissible_information(m, d),
-                                               backend::DecisionBackend=DecisionVariableElimination())
+function expected_value_of_perfect_information(
+        m::InfluenceDiagramModel, d;
+        variables = admissible_information(m, d),
+        backend::DecisionBackend = DecisionVariableElimination()
+    )
     id = syntax(m)
     did = _decision_id(id, d)
     base = optimize(m, backend).expected_utility

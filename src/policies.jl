@@ -47,8 +47,10 @@ struct DeterministicPolicy <: AbstractPolicy
     information::Vector{FiniteAxis}
     action::FiniteAxis
     table::Array{Symbol}
-    function DeterministicPolicy(decision::Symbol, information::AbstractVector{FiniteAxis},
-                                 action::FiniteAxis, table::AbstractArray{Symbol})
+    function DeterministicPolicy(
+            decision::Symbol, information::AbstractVector{FiniteAxis},
+            action::FiniteAxis, table::AbstractArray{Symbol}
+        )
         expected = Tuple(length(a) for a in information)
         size(table) == expected ||
             throw(PolicySignatureError(decision, :table, expected, size(table)))
@@ -56,33 +58,45 @@ struct DeterministicPolicy <: AbstractPolicy
             label in action.labels ||
                 throw(PolicySignatureError(decision, :table, action.labels, label))
         end
-        return new(decision, collect(FiniteAxis, information), action,
-                   convert(Array{Symbol}, collect(table)))
+        return new(
+            decision, collect(FiniteAxis, information), action,
+            convert(Array{Symbol}, collect(table))
+        )
     end
 end
 
-function DeterministicPolicy(decision::Symbol, information::AbstractVector{FiniteAxis},
-                             action::FiniteAxis, label::Symbol)
+function DeterministicPolicy(
+        decision::Symbol, information::AbstractVector{FiniteAxis},
+        action::FiniteAxis, label::Symbol
+    )
     return DeterministicPolicy(decision, information, action, fill(label))
 end
 
-function DeterministicPolicy(decision::Symbol, information::AbstractVector{FiniteAxis},
-                             action::FiniteAxis, d::AbstractDict)
+function DeterministicPolicy(
+        decision::Symbol, information::AbstractVector{FiniteAxis},
+        action::FiniteAxis, d::AbstractDict
+    )
     dims = Tuple(length(a) for a in information)
     table = Array{Symbol}(undef, dims)
     for ci in CartesianIndices(dims)
         key = ntuple(i -> information[i].labels[ci[i]], length(information))
         haskey(d, key) ||
-            throw(PolicySignatureError(decision, :table,
-                                       "an action for every information state",
-                                       "missing entry for $key"))
+            throw(
+            PolicySignatureError(
+                decision, :table,
+                "an action for every information state",
+                "missing entry for $key"
+            )
+        )
         table[ci] = d[key]
     end
     return DeterministicPolicy(decision, information, action, table)
 end
 
-function DeterministicPolicy(decision::Symbol, information::AbstractVector{FiniteAxis},
-                             action::FiniteAxis, f)
+function DeterministicPolicy(
+        decision::Symbol, information::AbstractVector{FiniteAxis},
+        action::FiniteAxis, f
+    )
     dims = Tuple(length(a) for a in information)
     table = Array{Symbol}(undef, dims)
     for ci in CartesianIndices(dims)
@@ -93,7 +107,7 @@ end
 
 function Base.:(==)(a::DeterministicPolicy, b::DeterministicPolicy)
     return a.decision == b.decision && a.information == b.information &&
-           a.action == b.action && a.table == b.table
+        a.action == b.action && a.table == b.table
 end
 function Base.hash(p::DeterministicPolicy, h::UInt)
     return hash(p.table, hash(p.action, hash(p.information, hash(p.decision, h))))
@@ -117,12 +131,16 @@ states.
 """
 function (p::DeterministicPolicy)(labels::Symbol...)
     length(labels) == length(p.information) ||
-        throw(PolicySignatureError(p.decision, :information, length(p.information),
-                                   length(labels)))
+        throw(
+        PolicySignatureError(
+            p.decision, :information, length(p.information),
+            length(labels)
+        )
+    )
     idx = ntuple(i -> label_index(p.information[i], labels[i]), length(labels))
     return p.table[idx...]
 end
-function (p::DeterministicPolicy)(assignment::AbstractDict{Symbol,Symbol})
+function (p::DeterministicPolicy)(assignment::AbstractDict{Symbol, Symbol})
     return p(ntuple(i -> assignment[p.information[i].name], length(p.information))...)
 end
 
@@ -142,8 +160,12 @@ struct StochasticPolicy <: AbstractPolicy
     kernel::FiniteKernel
     function StochasticPolicy(decision::Symbol, kernel::FiniteKernel)
         ndims(kernel.codom) == 1 ||
-            throw(PolicySignatureError(decision, :action, "one action axis",
-                                       names(kernel.codom)))
+            throw(
+            PolicySignatureError(
+                decision, :action, "one action axis",
+                names(kernel.codom)
+            )
+        )
         return new(decision, kernel)
     end
 end
@@ -152,7 +174,7 @@ StochasticPolicy(kernel::FiniteKernel) = StochasticPolicy(only(names(kernel.codo
 
 function Base.:(==)(a::StochasticPolicy, b::StochasticPolicy)
     return a.decision == b.decision &&
-           a.kernel == b.kernel
+        a.kernel == b.kernel
 end
 Base.hash(p::StochasticPolicy, h::UInt) = hash(p.kernel, hash(p.decision, h))
 
@@ -199,11 +221,13 @@ function policy_kernel(p::ConstantPolicy, information::FiniteSpace, action::Fini
         throw(PolicySignatureError(a.name, :table, a.labels, p.action))
     pm = point_mass(action, p.action)
     return isempty(information) ? pm :
-           compose_kernel(discard_kernel(information), pm)
+        compose_kernel(discard_kernel(information), pm)
 end
 
-function policy_kernel(p::Union{DeterministicPolicy,StochasticPolicy},
-                       information::FiniteSpace, action::FiniteSpace)
+function policy_kernel(
+        p::Union{DeterministicPolicy, StochasticPolicy},
+        information::FiniteSpace, action::FiniteSpace
+    )
     k = policy_kernel(p)
     k.dom == information ||
         throw(PolicySignatureError(p.decision, :information, information, k.dom))
@@ -225,8 +249,10 @@ these information axes in this order and produce this action axis; a stochastic 
 must be normalised; a constant policy must name a state of the action. Throws
 [`PolicySignatureError`](@ref) otherwise.
 """
-function validate_policy(decision::Symbol, information::AbstractVector{FiniteAxis},
-                         action::FiniteAxis, p::DeterministicPolicy)
+function validate_policy(
+        decision::Symbol, information::AbstractVector{FiniteAxis},
+        action::FiniteAxis, p::DeterministicPolicy
+    )
     p.decision == decision ||
         throw(PolicySignatureError(decision, :decision, decision, p.decision))
     p.information == information ||
@@ -235,24 +261,36 @@ function validate_policy(decision::Symbol, information::AbstractVector{FiniteAxi
     return nothing
 end
 
-function validate_policy(decision::Symbol, information::AbstractVector{FiniteAxis},
-                         action::FiniteAxis, p::StochasticPolicy)
+function validate_policy(
+        decision::Symbol, information::AbstractVector{FiniteAxis},
+        action::FiniteAxis, p::StochasticPolicy
+    )
     p.decision == decision ||
         throw(PolicySignatureError(decision, :decision, decision, p.decision))
     k = p.kernel
     k.dom == FiniteSpace(information) ||
-        throw(PolicySignatureError(decision, :information, FiniteSpace(information),
-                                   k.dom))
+        throw(
+        PolicySignatureError(
+            decision, :information, FiniteSpace(information),
+            k.dom
+        )
+    )
     k.codom == FiniteSpace(action) ||
         throw(PolicySignatureError(decision, :action, FiniteSpace(action), k.codom))
     is_normalized(k) ||
-        throw(PolicySignatureError(decision, :normalisation, "a stochastic kernel",
-                                   "column sums differ from one"))
+        throw(
+        PolicySignatureError(
+            decision, :normalisation, "a stochastic kernel",
+            "column sums differ from one"
+        )
+    )
     return nothing
 end
 
-function validate_policy(decision::Symbol, ::AbstractVector{FiniteAxis}, action::FiniteAxis,
-                         p::ConstantPolicy)
+function validate_policy(
+        decision::Symbol, ::AbstractVector{FiniteAxis}, action::FiniteAxis,
+        p::ConstantPolicy
+    )
     p.action in action.labels ||
         throw(PolicySignatureError(decision, :table, action.labels, p.action))
     return nothing
@@ -272,10 +310,14 @@ arbitrary precision rather than in machine integers, which would silently wrap t
 [`all_deterministic_policies`](@ref) and [`ExhaustivePolicySearch`](@ref) compare it
 against their limits and throw [`PolicySearchTooLargeError`](@ref).
 """
-function n_deterministic_policies(information::AbstractVector{FiniteAxis},
-                                  action::FiniteAxis)
-    return BigInt(length(action))^prod(BigInt[length(a) for a in information];
-                                       init=BigInt(1))
+function n_deterministic_policies(
+        information::AbstractVector{FiniteAxis},
+        action::FiniteAxis
+    )
+    return BigInt(length(action))^prod(
+        BigInt[length(a) for a in information];
+        init = BigInt(1)
+    )
 end
 
 """
@@ -288,11 +330,13 @@ over the information states (column-major over the information axes). There are
 throws [`PolicySearchTooLargeError`](@ref), and the [`ExhaustivePolicySearch`](@ref)
 backend caps the total much lower.
 """
-function all_deterministic_policies(decision::Symbol,
-                                    information::AbstractVector{FiniteAxis},
-                                    action::FiniteAxis)
+function all_deterministic_policies(
+        decision::Symbol,
+        information::AbstractVector{FiniteAxis},
+        action::FiniteAxis
+    )
     dims = Tuple(length(a) for a in information)
-    nstates = prod(dims; init=1)
+    nstates = prod(dims; init = 1)
     na = length(action.labels)
     total = n_deterministic_policies(information, action)
     total > typemax(Int) && throw(PolicySearchTooLargeError(total, typemax(Int)))
@@ -329,13 +373,13 @@ are immutable values; [`set_policy`](@ref) and [`fix_decision`](@ref) return new
 models with new strategies.
 """
 struct Strategy
-    policies::Dict{Symbol,AbstractPolicy}
-    Strategy(policies::AbstractDict{Symbol}) = new(Dict{Symbol,AbstractPolicy}(policies))
+    policies::Dict{Symbol, AbstractPolicy}
+    Strategy(policies::AbstractDict{Symbol}) = new(Dict{Symbol, AbstractPolicy}(policies))
 end
 
-Strategy() = Strategy(Dict{Symbol,AbstractPolicy}())
-function Strategy(pairs::Pair{Symbol,<:AbstractPolicy}...)
-    return Strategy(Dict{Symbol,AbstractPolicy}(pairs))
+Strategy() = Strategy(Dict{Symbol, AbstractPolicy}())
+function Strategy(pairs::Pair{Symbol, <:AbstractPolicy}...)
+    return Strategy(Dict{Symbol, AbstractPolicy}(pairs))
 end
 
 """
@@ -355,9 +399,15 @@ Base.hash(σ::Strategy, h::UInt) = hash(σ.policies, h)
 
 function Base.show(io::IO, σ::Strategy)
     ds = sort!(collect(keys(σ.policies)))
-    return print(io, "Strategy(",
-                 join(("$d => $(nameof(typeof(σ.policies[d])))"
-                       for d in ds), ", "), ")")
+    return print(
+        io, "Strategy(",
+        join(
+            (
+                "$d => $(nameof(typeof(σ.policies[d])))"
+                    for d in ds
+            ), ", "
+        ), ")"
+    )
 end
 
 """

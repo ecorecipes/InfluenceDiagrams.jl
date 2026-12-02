@@ -17,19 +17,29 @@
         @test policy_kernel(p, FiniteSpace(F), FiniteSpace(A)) == k
         @test_throws PolicySignatureError policy_kernel(p, FiniteSpace(), FiniteSpace(A))
         # dictionary and function forms
-        pd = DeterministicPolicy(:Umbrella, [F], A,
-                                 Dict((:sunny,) => :leave, (:cloudy,) => :leave,
-                                      (:rainy,) => :take))
+        pd = DeterministicPolicy(
+            :Umbrella, [F], A,
+            Dict(
+                (:sunny,) => :leave, (:cloudy,) => :leave,
+                (:rainy,) => :take
+            )
+        )
         pf = DeterministicPolicy(:Umbrella, [F], A, f -> f == :rainy ? :take : :leave)
         @test pd == p && pf == p
         @test hash(pd) == hash(p)
-        @test_throws PolicySignatureError DeterministicPolicy(:Umbrella, [F], A,
-                                                              Dict((:sunny,) => :leave))
+        @test_throws PolicySignatureError DeterministicPolicy(
+            :Umbrella, [F], A,
+            Dict((:sunny,) => :leave)
+        )
         # bad tables
-        @test_throws PolicySignatureError DeterministicPolicy(:Umbrella, [F], A,
-                                                              [:take, :take])
-        @test_throws PolicySignatureError DeterministicPolicy(:Umbrella, [F], A,
-                                                              [:take, :take, :fly])
+        @test_throws PolicySignatureError DeterministicPolicy(
+            :Umbrella, [F], A,
+            [:take, :take]
+        )
+        @test_throws PolicySignatureError DeterministicPolicy(
+            :Umbrella, [F], A,
+            [:take, :take, :fly]
+        )
         @test_throws PolicySignatureError p(:sunny, :sunny)
         # no information: a single label
         p0 = DeterministicPolicy(:Umbrella, FiniteAxis[], A, :take)
@@ -48,12 +58,18 @@
         @test_throws PolicySignatureError validate_policy(:Umbrella, [F], F, s)
         @test validate_policy(:Umbrella, [F], A, s) === nothing
         @test_throws PolicySignatureError validate_policy(:Other, [F], A, s)
-        bad = FiniteKernel(FiniteSpace(F), FiniteSpace(A), [0.9 0.1; 0.9 0.5; 0.1 0.9]';
-                           check=false)
-        @test_throws PolicySignatureError validate_policy(:Umbrella, [F], A,
-                                                          StochasticPolicy(:Umbrella, bad))
-        two_out = FiniteKernel(FiniteSpace(F), FiniteSpace([A, A]), ones(2, 2, 3) ./ 4;
-                               check=false)
+        bad = FiniteKernel(
+            FiniteSpace(F), FiniteSpace(A), [0.9 0.1; 0.9 0.5; 0.1 0.9]';
+            check = false
+        )
+        @test_throws PolicySignatureError validate_policy(
+            :Umbrella, [F], A,
+            StochasticPolicy(:Umbrella, bad)
+        )
+        two_out = FiniteKernel(
+            FiniteSpace(F), FiniteSpace([A, A]), ones(2, 2, 3) ./ 4;
+            check = false
+        )
         @test_throws PolicySignatureError StochasticPolicy(:Umbrella, two_out)
     end
 
@@ -65,10 +81,14 @@
         k0 = policy_kernel(c, FiniteSpace(), FiniteSpace(A))
         @test k0 == point_mass(FiniteSpace(A), :take)
         @test validate_policy(:Umbrella, [F], A, c) === nothing
-        @test_throws PolicySignatureError validate_policy(:Umbrella, [F], A,
-                                                          ConstantPolicy(:fly))
-        @test_throws PolicySignatureError policy_kernel(ConstantPolicy(:fly), FiniteSpace(),
-                                                        FiniteSpace(A))
+        @test_throws PolicySignatureError validate_policy(
+            :Umbrella, [F], A,
+            ConstantPolicy(:fly)
+        )
+        @test_throws PolicySignatureError policy_kernel(
+            ConstantPolicy(:fly), FiniteSpace(),
+            FiniteSpace(A)
+        )
     end
 
     @testset "enumeration" begin
@@ -128,7 +148,7 @@
         @test haskey(σ, :Umbrella)
         @test σ[:Umbrella] == ConstantPolicy(:take)
         @test collect(keys(σ)) == [:Umbrella]
-        @test policies(σ) == Dict{Symbol,AbstractPolicy}(:Umbrella => ConstantPolicy(:take))
+        @test policies(σ) == Dict{Symbol, AbstractPolicy}(:Umbrella => ConstantPolicy(:take))
         @test Strategy(Dict(:Umbrella => ConstantPolicy(:take))) == σ
         @test hash(Strategy(Dict(:Umbrella => ConstantPolicy(:take)))) == hash(σ)
         @test !is_complete(σ, two_stage_diagram())
@@ -142,11 +162,25 @@
             id = syntax(m)
             ds = decision_order(id)
             names_ = [decision_name(id, d) for d in ds]
-            return [Strategy(Dict{Symbol,AbstractPolicy}(names_[i] => c[i]
-                                                         for i in eachindex(ds)))
+            return [
+                Strategy(
+                    Dict{Symbol, AbstractPolicy}(
+                        names_[i] => c[i]
+                            for i in eachindex(ds)
+                    )
+                )
                     for c in
-                        vec(collect(Iterators.product((all_deterministic_policies(m, d)
-                                                       for d in ds)...)))]
+                    vec(
+                        collect(
+                            Iterators.product(
+                                (
+                                    all_deterministic_policies(m, d)
+                                    for d in ds
+                                )...
+                            )
+                        )
+                    )
+            ]
         end
         for (m, n) in ((umbrella_model(), 8), (two_stage_model(), 2 * 2^6))
             id = syntax(m)
@@ -159,8 +193,12 @@
             @test n_deterministic_strategies(id) == n
             @test allunique(σs)
             @test all(σ -> is_complete(σ, id), σs)
-            @test all(σ -> all(validate_policy(m, d, σ[d]) === nothing
-                               for d in decision_names(id)), σs)
+            @test all(
+                σ -> all(
+                    validate_policy(m, d, σ[d]) === nothing
+                        for d in decision_names(id)
+                ), σs
+            )
             @test σs == product_order(m)
             # The syntax form reads the same axes from the diagram.
             @test collect(all_deterministic_strategies(id)) == σs
@@ -169,7 +207,7 @@
             eus = [expected_utility(m, σ) for σ in σs]
             first_best = σs[findfirst(==(maximum(eus)), eus)]
             for backend in
-                (ExhaustivePolicySearch(), ExhaustivePolicySearch(; brute_force=true))
+                (ExhaustivePolicySearch(), ExhaustivePolicySearch(; brute_force = true))
                 sol = optimize(m, backend)
                 @test sol.strategy == first_best
                 @test sol.expected_utility ≈ maximum(eus)
@@ -181,7 +219,7 @@
         @test policy_table(σs[1][:Test]) != policy_table(σs[2][:Test])
         @test policy_table(σs[1][:Drill]) == policy_table(σs[2][:Drill])
         # A diagram without decisions has one, empty, strategy.
-        nod = influence_diagram(:X => [:a, :b]; utilities=[:U => :X])
+        nod = influence_diagram(:X => [:a, :b]; utilities = [:U => :X])
         @test collect(all_deterministic_strategies(nod)) == [Strategy()]
         @test n_deterministic_strategies(nod) == 1
         # Equally named decisions appear once, the first in decision order defining the axes.
@@ -190,13 +228,17 @@
         @test n_deterministic_strategies(dup) == 2
         σd = collect(all_deterministic_strategies(dup))
         @test length(σd) == 2 && all(σ -> collect(keys(σ)) == [:Test], σd)
-        @test all(σ -> σ[:Test].action == BayesianNetworks.axis(dup, :Test) &&
-                      isempty(σ[:Test].information), σd)
+        @test all(
+            σ -> σ[:Test].action == BayesianNetworks.axis(dup, :Test) &&
+                isempty(σ[:Test].information), σd
+        )
         # Too many strategies to enumerate: counted exactly, refused before any list is built.
-        big = influence_diagram((Symbol("I", i) => [:t, :f] for i in 1:7)...,
-                                :A => [:a, :b];
-                                decisions=[:A => Tuple(Symbol("I", i) for i in 1:7)],
-                                utilities=[:U => :A])
+        big = influence_diagram(
+            (Symbol("I", i) => [:t, :f] for i in 1:7)...,
+            :A => [:a, :b];
+            decisions = [:A => Tuple(Symbol("I", i) for i in 1:7)],
+            utilities = [:U => :A]
+        )
         @test n_deterministic_strategies(big) == BigInt(2)^128
         @test_throws PolicySearchTooLargeError all_deterministic_strategies(big)
     end

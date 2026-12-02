@@ -34,29 +34,53 @@ presentation (ADR 0009); the generators of `SchBayesNet` come first, exactly as
 `@present SchInfluenceDiagram <: SchBayesNet` ordered them, so the emitted schema JSON
 is unchanged.
 """
-const SchInfluenceDiagram = BasicSchema(vcat(collect(objects(SchBayesNet)),
-                                             [:Decision, :InformationInput, :Utility,
-                                              :UtilityInput, :DecisionPrecedence]),
-                                        vcat(collect(homs(SchBayesNet)),
-                                             [(:decision_variable, :Decision, :Variable),
-                                              (:information_decision, :InformationInput,
-                                               :Decision),
-                                              (:information_variable, :InformationInput,
-                                               :Variable),
-                                              (:utility_node, :UtilityInput, :Utility),
-                                              (:utility_variable, :UtilityInput,
-                                               :Variable),
-                                              (:earlier, :DecisionPrecedence, :Decision),
-                                              (:later, :DecisionPrecedence, :Decision)]),
-                                        collect(attrtypes(SchBayesNet)),
-                                        vcat(collect(attrs(SchBayesNet)),
-                                             [(:decision_name, :Decision, :Label),
-                                              (:utility_name, :Utility, :Label),
-                                              (:utility_ref, :Utility, :Ref),
-                                              (:information_position, :InformationInput,
-                                               :Position),
-                                              (:utility_position, :UtilityInput,
-                                               :Position)]))
+const SchInfluenceDiagram = BasicSchema(
+    vcat(
+        collect(objects(SchBayesNet)),
+        [
+            :Decision, :InformationInput, :Utility,
+            :UtilityInput, :DecisionPrecedence,
+        ]
+    ),
+    vcat(
+        collect(homs(SchBayesNet)),
+        [
+            (:decision_variable, :Decision, :Variable),
+            (
+                :information_decision, :InformationInput,
+                :Decision,
+            ),
+            (
+                :information_variable, :InformationInput,
+                :Variable,
+            ),
+            (:utility_node, :UtilityInput, :Utility),
+            (
+                :utility_variable, :UtilityInput,
+                :Variable,
+            ),
+            (:earlier, :DecisionPrecedence, :Decision),
+            (:later, :DecisionPrecedence, :Decision),
+        ]
+    ),
+    collect(attrtypes(SchBayesNet)),
+    vcat(
+        collect(attrs(SchBayesNet)),
+        [
+            (:decision_name, :Decision, :Label),
+            (:utility_name, :Utility, :Label),
+            (:utility_ref, :Utility, :Ref),
+            (
+                :information_position, :InformationInput,
+                :Position,
+            ),
+            (
+                :utility_position, :UtilityInput,
+                :Position,
+            ),
+        ]
+    )
+)
 
 """
     AbstractInfluenceDiagram{S, Ts, P} <: AbstractBayesNet{S, Ts, P}
@@ -75,13 +99,17 @@ ACSet type for `SchInfluenceDiagram` with attribute types left open. Use
 plain (non-unique) indexes, so uniqueness violations are reported by
 [`validate`](@ref), never raised inside ACSet operations.
 """
-@acset_type InfluenceDiagramUntyped(SchInfluenceDiagram;
-                                    index=[:state_variable, :variable_name, :target,
-                                           :input_mechanism, :input_variable,
-                                           :decision_variable, :information_decision,
-                                           :information_variable, :utility_node,
-                                           :utility_variable, :earlier, :later]) <:
-            AbstractInfluenceDiagram
+@acset_type InfluenceDiagramUntyped(
+    SchInfluenceDiagram;
+    index = [
+        :state_variable, :variable_name, :target,
+        :input_mechanism, :input_variable,
+        :decision_variable, :information_decision,
+        :information_variable, :utility_node,
+        :utility_variable, :earlier, :later,
+    ]
+) <:
+AbstractInfluenceDiagram
 
 """
     InfluenceDiagram
@@ -111,7 +139,7 @@ julia> variable_name.(Ref(id), decision_information(id, :Umbrella))
  :Forecast
 ```
 """
-const InfluenceDiagram = InfluenceDiagramUntyped{Symbol,Int,KernelRef}
+const InfluenceDiagram = InfluenceDiagramUntyped{Symbol, Int, KernelRef}
 
 const _BN_OBJECTS = (:Variable, :State, :Mechanism, :Input)
 

@@ -31,12 +31,12 @@ independent of `X`, and its `max` counterpart when `Π_T φ_i` does not depend o
 A valuation `(φ, ψ)` of the decision-elimination algebra; `Valuation(φ)` has a zero
 utility potential. See the module documentation of `valuation.jl` for the algebra.
 """
-struct Valuation{T<:Real}
+struct Valuation{T <: Real}
     φ::Factor{T}
     ψ::Factor{T}
 end
 
-function Valuation(φ::Factor{S}, ψ::Factor{U}) where {S,U}
+function Valuation(φ::Factor{S}, ψ::Factor{U}) where {S, U}
     T = promote_type(S, U)
     return Valuation{T}(_convert(T, φ), _convert(T, ψ))
 end
@@ -67,8 +67,10 @@ function Base.isapprox(a::Valuation, b::Valuation; kw...)
 end
 
 function Base.show(io::IO, v::Valuation{T}) where {T}
-    return print(io, "Valuation{", T, "} over ", Tuple(scope(v)), " (φ over ",
-                 Tuple(v.φ.vars), ", ψ over ", Tuple(v.ψ.vars), ")")
+    return print(
+        io, "Valuation{", T, "} over ", Tuple(scope(v)), " (φ over ",
+        Tuple(v.φ.vars), ", ψ over ", Tuple(v.ψ.vars), ")"
+    )
 end
 
 # Factor helpers: broadcasting addition and division
@@ -84,13 +86,17 @@ _product(factors::AbstractVector{<:Factor}) = reduce(multiply, factors)
 
 # `f` extended to the scope `vars` (a superset, with `axes`) by constant broadcasting,
 # in the order `vars`.
-function _extend(f::Factor{T}, vars::Vector{Symbol}, axes::Vector{FiniteAxis},
-                 product=_product) where {T}
+function _extend(
+        f::Factor{T}, vars::Vector{Symbol}, axes::Vector{FiniteAxis},
+        product = _product
+    ) where {T}
     missing = [i for i in eachindex(vars) if !(vars[i] in f.vars)]
     g = f
     if !isempty(missing)
-        ones_ = Factor(vars[missing], axes[missing],
-                       ones(T, Tuple(length(axes[i]) for i in missing)))
+        ones_ = Factor(
+            vars[missing], axes[missing],
+            ones(T, Tuple(length(axes[i]) for i in missing))
+        )
         g = product([f, ones_])
     end
     return reorder(g, vars)
@@ -111,12 +117,16 @@ _as_array(x::Real) = fill(x)
 
 # Pointwise quotient `num / den` with `0/0 := 0` (`den` broadcast over the scope of
 # `num`, which must contain it).
-function _divide(num::Factor, den::Factor, product=_product)
+function _divide(num::Factor, den::Factor, product = _product)
     vars, axes = _union_axes(num, den)
     length(vars) == length(num.vars) ||
-        throw(BayesianNetworkInference.ScopeError(:Valuation,
-                                                  "the divisor's scope is not contained in the dividend's",
-                                                  setdiff(den.vars, num.vars)))
+        throw(
+        BayesianNetworkInference.ScopeError(
+            :Valuation,
+            "the divisor's scope is not contained in the dividend's",
+            setdiff(den.vars, num.vars)
+        )
+    )
     n = reorder(num, vars)
     d = _extend(den, vars, axes, product)
     table = map((a, b) -> b == 0 ? zero(a) : a / b, n.table, d.table)
@@ -185,15 +195,15 @@ Also returns the maximising action for every configuration of the other variable
 When `ψ` does not depend on `d` every action is optimal and the first label of `d`
 (read from `φ`) is chosen.
 """
-function max_out(v::Valuation, d::Symbol; atol::Real=1e-9)
+function max_out(v::Valuation, d::Symbol; atol::Real = 1.0e-9)
     _check_probability_tolerance(atol)
     φ = v.φ
     dlabels = Symbol[]
     if d in φ.vars
         i = findfirst(==(d), φ.vars)
         dlabels = φ.axes[i].labels
-        mx = maximum(φ.table; dims=i)
-        mn = minimum(φ.table; dims=i)
+        mx = maximum(φ.table; dims = i)
+        mn = minimum(φ.table; dims = i)
         scale = max.(abs.(mx), abs.(mn))
         if any(mx .- mn .> atol .* scale)
             others = [x for x in φ.vars if x != d]
@@ -201,7 +211,7 @@ function max_out(v::Valuation, d::Symbol; atol::Real=1e-9)
         end
 
         keep = setdiff(1:ndims(φ), i)
-        φ = Factor(φ.vars[keep], φ.axes[keep], dropdims(mx; dims=i))
+        φ = Factor(φ.vars[keep], φ.axes[keep], dropdims(mx; dims = i))
     end
     ψ = v.ψ
     if d in ψ.vars
@@ -212,9 +222,13 @@ function max_out(v::Valuation, d::Symbol; atol::Real=1e-9)
         ψ = maximize(ψ, d)
     else
         isempty(dlabels) &&
-            throw(BayesianNetworkInference.ScopeError(:max_out,
-                                                      "the decision is not in the scope of the valuation",
-                                                      [d]))
+            throw(
+            BayesianNetworkInference.ScopeError(
+                :max_out,
+                "the decision is not in the scope of the valuation",
+                [d]
+            )
+        )
         policy = fill(first(dlabels))
         pscope = Symbol[]
     end

@@ -11,7 +11,7 @@ oracle for small models, not a scalable backend.
 function _utilities_of(bm::BayesModel)
     haskey(extras(bm), :utilities) ||
         throw(ArgumentError("the model carries no utilities in extras(bm)[:utilities]; use instantiate on an InfluenceDiagramModel"))
-    return extras(bm)[:utilities]::Dict{Symbol,AbstractUtility}
+    return extras(bm)[:utilities]::Dict{Symbol, AbstractUtility}
 end
 
 function _scope_axes(bm::BayesModel, u::AbstractUtility)
@@ -27,25 +27,31 @@ The additive total utility `Σ_j u_j(x)` of an assignment (a dictionary or a lis
 `:X => :x` pairs covering every scope variable), over the bound utilities of a model,
 of an instantiated network, or of a dictionary of utilities.
 """
-function total_utility(us::AbstractDict{Symbol,<:AbstractUtility},
-                       assignment::AbstractDict{Symbol,Symbol})
+function total_utility(
+        us::AbstractDict{Symbol, <:AbstractUtility},
+        assignment::AbstractDict{Symbol, Symbol}
+    )
     isempty(us) && return 0.0
     return sum(utility_value(u, assignment) for u in values(us))
 end
 
-function total_utility(us::AbstractDict{Symbol,<:AbstractUtility},
-                       assignment::AbstractVector{<:Pair{Symbol,Symbol}})
-    return total_utility(us, Dict{Symbol,Symbol}(assignment))
+function total_utility(
+        us::AbstractDict{Symbol, <:AbstractUtility},
+        assignment::AbstractVector{<:Pair{Symbol, Symbol}}
+    )
+    return total_utility(us, Dict{Symbol, Symbol}(assignment))
 end
 
 total_utility(m::InfluenceDiagramModel, assignment) = total_utility(m.utilities, assignment)
 total_utility(bm::BayesModel, assignment) = total_utility(_utilities_of(bm), assignment)
 
 # Σ_x P(x) U(x) over a joint table with the given axis order.
-function _expectation(J::JointTable, us::AbstractDict{Symbol,<:AbstractUtility},
-                      axes_of)
-    pos = Dict{Symbol,Int}(x => i for (i, x) in enumerate(J.variables))
-    tables = Tuple{Array,Vector{Int}}[]
+function _expectation(
+        J::JointTable, us::AbstractDict{Symbol, <:AbstractUtility},
+        axes_of
+    )
+    pos = Dict{Symbol, Int}(x => i for (i, x) in enumerate(J.variables))
+    tables = Tuple{Array, Vector{Int}}[]
     for (name, u) in us
         axes = axes_of(u)
         for a in axes
@@ -78,20 +84,22 @@ function _compensated_sum(values)
     for value in values
         combined = total + value
         correction += abs(total) >= abs(value) ? (total - combined) + value :
-                      (value - combined) + total
+            (value - combined) + total
         total = combined
     end
     return total + correction
 end
 
 function _stable_expected_utility(bm::BayesModel, us; max_states, atol)
-    count = prod((BigInt(nstates(syntax(bm), name)) for name in variable_names(syntax(bm)));
-                 init=big(1))
+    count = prod(
+        (BigInt(nstates(syntax(bm), name)) for name in variable_names(syntax(bm)));
+        init = big(1)
+    )
     count <= max_states ||
         throw(ModelTooLargeError(Int(min(count, typemax(Int))), max_states))
     graph = BayesianNetworkInference.compile(bm; atol)
     observed = evidence(bm)
-    BayesianNetworkInference.log_evidence_probability(graph; evidence=observed) == -Inf &&
+    BayesianNetworkInference.log_evidence_probability(graph; evidence = observed) == -Inf &&
         throw(BayesianNetworks.ImpossibleEvidenceError(copy(observed)))
     terms = Float64[]
     for name in sort!(collect(keys(us)))
@@ -104,20 +112,28 @@ function _stable_expected_utility(bm::BayesModel, us; max_states, atol)
             push!(terms, factor.table[])
             continue
         end
-        posterior, _ = BayesianNetworkInference.infer(graph, factor.vars; evidence=observed,
-                                                      backend=BayesianNetworkInference.LogVariableElimination())
+        posterior, _ = BayesianNetworkInference.infer(
+            graph, factor.vars; evidence = observed,
+            backend = BayesianNetworkInference.LogVariableElimination()
+        )
         scale = maximum(abs, factor.table)
         value = iszero(scale) ? 0.0 :
-                scale * _compensated_sum(p * (u / scale)
-                                         for (p, u) in zip(posterior.table, factor.table))
+            scale * _compensated_sum(
+                p * (u / scale)
+                for (p, u) in zip(posterior.table, factor.table)
+            )
         push!(terms, value)
     end
-    scale = maximum(abs, terms; init=0.0)
+    scale = maximum(abs, terms; init = 0.0)
     result = iszero(scale) ? 0.0 :
-             scale * _compensated_sum(value / scale for value in terms)
+        scale * _compensated_sum(value / scale for value in terms)
     isfinite(result) ||
-        throw(UtilityScopeError(:total, :value, "finite representable expected utility",
-                                result))
+        throw(
+        UtilityScopeError(
+            :total, :value, "finite representable expected utility",
+            result
+        )
+    )
     return result
 end
 
@@ -136,16 +152,22 @@ a small additive utility before large per-world terms cancel. The original
 state-count cap and validation tolerance still apply. This opt-in path does not
 assert a universal floating-point error bound.
 """
-function expected_utility(bm::BayesModel; max_states::Integer=1_000_000,
-                          atol::Real=BayesianNetworks.DEFAULT_ATOL, stable::Bool=false)
+function expected_utility(
+        bm::BayesModel; max_states::Integer = 1_000_000,
+        atol::Real = BayesianNetworks.DEFAULT_ATOL, stable::Bool = false
+    )
     us = _utilities_of(bm)
     stable && return _stable_expected_utility(bm, us; max_states, atol)
     vars = variable_names(syntax(bm))
     J = if isempty(evidence(bm))
-        JointTable(joint_distribution(bm; max_states=max_states, atol=atol))
+        JointTable(joint_distribution(bm; max_states = max_states, atol = atol))
     else
-        JointTable(marginal(bm, vars; evidence=evidence(bm), max_states=max_states,
-                            atol=atol))
+        JointTable(
+            marginal(
+                bm, vars; evidence = evidence(bm), max_states = max_states,
+                atol = atol
+            )
+        )
     end
     return _expectation(J, us, u -> _scope_axes(bm, u))
 end
@@ -179,27 +201,35 @@ compensated). A context raises `ArgumentError` when the model carries evidence; 
 [`DecisionContext`](@ref) for its other checks. `context = nothing` (the default) or an
 empty `DecisionContext()` leaves the computation exactly as above.
 """
-function expected_utility(m::InfluenceDiagramModel, σ::Strategy=m.strategy;
-                          max_states::Integer=1_000_000,
-                          atol::Real=BayesianNetworks.DEFAULT_ATOL, stable::Bool=false,
-                          context::Union{Nothing,DecisionContext}=nothing)
+function expected_utility(
+        m::InfluenceDiagramModel, σ::Strategy = m.strategy;
+        max_states::Integer = 1_000_000,
+        atol::Real = BayesianNetworks.DEFAULT_ATOL, stable::Bool = false,
+        context::Union{Nothing, DecisionContext} = nothing
+    )
     ctx = _active_context(context)
     if ctx !== nothing
-        return _contextual_expected_utility(_context_cases(m, ctx; atol=atol), σ;
-                                            max_states=max_states, atol=atol,
-                                            stable=stable)
+        return _contextual_expected_utility(
+            _context_cases(m, ctx; atol = atol), σ;
+            max_states = max_states, atol = atol,
+            stable = stable
+        )
     end
     _check_evidence_variables(syntax(m), evidence(m))
-    return expected_utility(instantiate(m, σ; atol=atol); max_states=max_states, atol=atol,
-                            stable)
+    return expected_utility(
+        instantiate(m, σ; atol = atol); max_states = max_states, atol = atol,
+        stable
+    )
 end
 
-function expected_utility(m::InfluenceDiagramModel, f::Pair{Symbol,Symbol}; kw...)
+function expected_utility(m::InfluenceDiagramModel, f::Pair{Symbol, Symbol}; kw...)
     return expected_utility(fix_decision(m, f); kw...)
 end
 
-function expected_utility(m::InfluenceDiagramModel,
-                          fs::AbstractVector{<:Pair{Symbol,Symbol}};
-                          kw...)
+function expected_utility(
+        m::InfluenceDiagramModel,
+        fs::AbstractVector{<:Pair{Symbol, Symbol}};
+        kw...
+    )
     return expected_utility(fix_decision(m, fs); kw...)
 end

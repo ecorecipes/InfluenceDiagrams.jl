@@ -59,10 +59,12 @@ julia> sum(joint_distribution(bn).table) ≈ 1
 true
 ```
 """
-function instantiate(m::InfluenceDiagramModel, σ::Strategy=m.strategy;
-                     atol::Real=BayesianNetworks.DEFAULT_ATOL)
+function instantiate(
+        m::InfluenceDiagramModel, σ::Strategy = m.strategy;
+        atol::Real = BayesianNetworks.DEFAULT_ATOL
+    )
     id = syntax(m)
-    validate(id; unique_names=true)
+    validate(id; unique_names = true)
     missing = missing_policies(σ, id)
     isempty(missing) || throw(IncompleteStrategyError(missing))
     work = deepcopy(id)
@@ -71,23 +73,29 @@ function instantiate(m::InfluenceDiagramModel, σ::Strategy=m.strategy;
         name = decision_name(id, d)
         p = σ[name]
         k = policy_kernel(p, m, d)
-        mech = add_part!(work, :Mechanism; target=decision_variable(id, d),
-                         mechanism_name=policy_mechanism_name(name),
-                         kernel_ref=PolicyRef(name))
+        mech = add_part!(
+            work, :Mechanism; target = decision_variable(id, d),
+            mechanism_name = policy_mechanism_name(name),
+            kernel_ref = PolicyRef(name)
+        )
         for (i, v) in enumerate(decision_information(id, d))
-            add_part!(work, :Input; input_mechanism=mech, input_variable=v,
-                      input_position=i)
+            add_part!(
+                work, :Input; input_mechanism = mech, input_variable = v,
+                input_position = i
+            )
         end
         ks[PolicyRef(name)] = k
     end
     bn = BayesNet(work)
-    validate(bn; closed=true, unique_names=true)
+    validate(bn; closed = true, unique_names = true)
     ex = copy(extras(m))
     ex[:utilities] = copy(m.utilities)
     ex[:decisions] = decision_names(id)
     ex[:source] = :influence_diagram
-    out = BayesModel(bn; spaces=spaces(m), kernels=ks, evidence=evidence(m),
-                     history=history(m), extras=ex)
-    validate(out; closed=true, atol=atol)
+    out = BayesModel(
+        bn; spaces = spaces(m), kernels = ks, evidence = evidence(m),
+        history = history(m), extras = ex
+    )
+    validate(out; closed = true, atol = atol)
     return out
 end

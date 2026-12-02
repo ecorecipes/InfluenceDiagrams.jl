@@ -211,7 +211,7 @@ when applicable. No partial certificate is returned.
 struct DVEExportError <: InfluenceDiagramError
     code::Symbol
     owner_kind::Symbol
-    owner_id::Union{Nothing,Int}
+    owner_id::Union{Nothing, Int}
     owner_name::String
     coordinates::Vector{Int}
     message::String
@@ -283,25 +283,33 @@ struct ContextStateCountError <: InfluenceDiagramError
 end
 
 function Base.showerror(io::IO, e::ExogenousCoverageError)
-    print(io, "ExogenousCoverageError: the context's prior must cover exactly the ",
-          "exogenous variables (no mechanism, not an action)")
+    print(
+        io, "ExogenousCoverageError: the context's prior must cover exactly the ",
+        "exogenous variables (no mechanism, not an action)"
+    )
     isempty(e.uncovered) ||
         print(io, "; it leaves out ", join(e.uncovered, ", "))
     isempty(e.not_exogenous) ||
-        print(io, "; it lists ", join(e.not_exogenous, ", "),
-              ", which have a mechanism or are action variables")
+        print(
+        io, "; it lists ", join(e.not_exogenous, ", "),
+        ", which have a mechanism or are action variables"
+    )
     return nothing
 end
 
 function Base.showerror(io::IO, e::ContextStateCountError)
-    return print(io, "ContextStateCountError: the context's ", e.part, " table has ", e.got,
-                 " entries along the axis of :", e.variable, ", which has ", e.expected,
-                 " states")
+    return print(
+        io, "ContextStateCountError: the context's ", e.part, " table has ", e.got,
+        " entries along the axis of :", e.variable, ", which has ", e.expected,
+        " states"
+    )
 end
 
 function Base.showerror(io::IO, e::UnknownDecisionError)
-    return print(io, "UnknownDecisionError: no decision named :", e.name,
-                 " and no decision controls a variable named :", e.name)
+    return print(
+        io, "UnknownDecisionError: no decision named :", e.name,
+        " and no decision controls a variable named :", e.name
+    )
 end
 
 function Base.showerror(io::IO, e::UnknownUtilityError)
@@ -310,110 +318,148 @@ end
 
 function Base.showerror(io::IO, e::DecisionUniquenessError)
     if e.reason == :duplicate_decision
-        print(io, "DecisionUniquenessError: variable :", e.variable,
-              " is controlled by more than one decision (including :", e.decision, ")")
+        print(
+            io, "DecisionUniquenessError: variable :", e.variable,
+            " is controlled by more than one decision (including :", e.decision, ")"
+        )
     else
-        print(io, "DecisionUniquenessError: the action variable :", e.variable,
-              " of decision :", e.decision, " also has a chance mechanism")
+        print(
+            io, "DecisionUniquenessError: the action variable :", e.variable,
+            " of decision :", e.decision, " also has a chance mechanism"
+        )
     end
     return nothing
 end
 
 function Base.showerror(io::IO, e::InvalidInformationSetError)
-    reasons = Dict(:self => "is the decision's own action variable",
-                   :duplicate => "is listed more than once",
-                   :downstream => "is downstream of the decision's action, so it is not available when the decision is taken",
-                   :unknown => "does not exist")
-    return print(io, "InvalidInformationSetError: variable :", e.variable,
-                 " cannot inform decision :", e.decision, ": it ",
-                 get(reasons, e.reason, string(e.reason)))
+    reasons = Dict(
+        :self => "is the decision's own action variable",
+        :duplicate => "is listed more than once",
+        :downstream => "is downstream of the decision's action, so it is not available when the decision is taken",
+        :unknown => "does not exist"
+    )
+    return print(
+        io, "InvalidInformationSetError: variable :", e.variable,
+        " cannot inform decision :", e.decision, ": it ",
+        get(reasons, e.reason, string(e.reason))
+    )
 end
 
 function Base.showerror(io::IO, e::DecisionPrecedenceCycleError)
-    return print(io,
-                 "DecisionPrecedenceCycleError: the decision order has a cycle through ",
-                 join(e.decisions, ", "))
+    return print(
+        io,
+        "DecisionPrecedenceCycleError: the decision order has a cycle through ",
+        join(e.decisions, ", ")
+    )
 end
 
 function Base.showerror(io::IO, e::PolicySignatureError)
-    return print(io, "PolicySignatureError: the policy of decision :", e.decision,
-                 " has the wrong ", e.what, "; expected ", e.expected, ", got ", e.got)
+    return print(
+        io, "PolicySignatureError: the policy of decision :", e.decision,
+        " has the wrong ", e.what, "; expected ", e.expected, ", got ", e.got
+    )
 end
 
 function Base.showerror(io::IO, e::UtilityScopeError)
-    return print(io, "UtilityScopeError: utility :", e.utility, ": ", e.what,
-                 " mismatch; expected ", e.expected, ", got ", e.got)
+    return print(
+        io, "UtilityScopeError: utility :", e.utility, ": ", e.what,
+        " mismatch; expected ", e.expected, ", got ", e.got
+    )
 end
 
 function Base.showerror(io::IO, e::IncompleteStrategyError)
-    return print(io, "IncompleteStrategyError: the strategy has no policy for decision(s) ",
-                 join(e.missing, ", "))
+    return print(
+        io, "IncompleteStrategyError: the strategy has no policy for decision(s) ",
+        join(e.missing, ", ")
+    )
 end
 
 function Base.showerror(io::IO, e::MissingUtilityError)
-    return print(io, "MissingUtilityError: utility node :", e.utility, " has reference ",
-                 e.ref, ", which does not resolve to a bound utility")
+    return print(
+        io, "MissingUtilityError: utility node :", e.utility, " has reference ",
+        e.ref, ", which does not resolve to a bound utility"
+    )
 end
 
 function Base.showerror(io::IO, e::MixedIntegerSolverError)
-    return print(io, "MixedIntegerSolverError: the solver stopped with status ", e.status,
-                 " and not at a proven optimum")
+    return print(
+        io, "MixedIntegerSolverError: the solver stopped with status ", e.status,
+        " and not at a proven optimum"
+    )
 end
 
 function Base.showerror(io::IO, e::SearchNodeLimitError)
-    return print(io, "SearchNodeLimitError: the branch and bound search reached ", e.nodes,
-                 " nodes, over the limit of ", e.limit,
-                 " (raise max_nodes, or use DecisionVariableElimination on a diagram with no-forgetting)")
+    return print(
+        io, "SearchNodeLimitError: the branch and bound search reached ", e.nodes,
+        " nodes, over the limit of ", e.limit,
+        " (raise max_nodes, or use DecisionVariableElimination on a diagram with no-forgetting)"
+    )
 end
 
 function Base.showerror(io::IO, e::PolicySearchTooLargeError)
-    return print(io, "PolicySearchTooLargeError: ", e.nstrategies,
-                 " deterministic strategies exceed the limit of ", e.limit,
-                 " (raise max_policies or use DecisionVariableElimination)")
+    return print(
+        io, "PolicySearchTooLargeError: ", e.nstrategies,
+        " deterministic strategies exceed the limit of ", e.limit,
+        " (raise max_policies or use DecisionVariableElimination)"
+    )
 end
 
 function Base.showerror(io::IO, e::UnsupportedAggregationError)
-    return print(io, "UnsupportedAggregationError: multi-attribute utility node :", e.node,
-                 " has weights ", e.weights, "; only unit weights (additive utility) ",
-                 "are supported")
+    return print(
+        io, "UnsupportedAggregationError: multi-attribute utility node :", e.node,
+        " has weights ", e.weights, "; only unit weights (additive utility) ",
+        "are supported"
+    )
 end
 
 function Base.showerror(io::IO, e::EvidenceOnActionError)
-    return print(io, "EvidenceOnActionError: cannot observe :", e.variable, " = :",
-                 e.state, "; it is the action variable of decision :", e.decision,
-                 ", whose value is set by fix_decision or set_policy, not by observe")
+    return print(
+        io, "EvidenceOnActionError: cannot observe :", e.variable, " = :",
+        e.state, "; it is the action variable of decision :", e.decision,
+        ", whose value is set by fix_decision or set_policy, not by observe"
+    )
 end
 
 function Base.showerror(io::IO, e::UneliminatedVariablesError)
-    return print(io,
-                 "UneliminatedVariablesError: decision variable elimination left ",
-                 join(e.variables, ", "), " uneliminated")
+    return print(
+        io,
+        "UneliminatedVariablesError: decision variable elimination left ",
+        join(e.variables, ", "), " uneliminated"
+    )
 end
 
 function Base.showerror(io::IO, e::IrregularDiagramError)
     if e.what == :information
-        print(io, "IrregularDiagramError: when decision :", e.decision,
-              " is maximised, the utility potential still depends on ",
-              join(e.variables, ", "),
-              ", which the decision maker does not observe; decision variable ",
-              "elimination is exact only for diagrams with no-forgetting (perfect ",
-              "recall). Add the missing information arcs with with_no_forgetting, or ",
-              "solve this limited-memory diagram with ExhaustivePolicySearch")
+        print(
+            io, "IrregularDiagramError: when decision :", e.decision,
+            " is maximised, the utility potential still depends on ",
+            join(e.variables, ", "),
+            ", which the decision maker does not observe; decision variable ",
+            "elimination is exact only for diagrams with no-forgetting (perfect ",
+            "recall). Add the missing information arcs with with_no_forgetting, or ",
+            "solve this limited-memory diagram with ExhaustivePolicySearch"
+        )
     elseif e.what == :evidence
-        print(io, "IrregularDiagramError: evidence on ", join(e.variables, ", "),
-              " is downstream of decision :", e.decision,
-              "; its probability may depend on the policy. Use ExhaustivePolicySearch ",
-              "for action-descendant evidence")
+        print(
+            io, "IrregularDiagramError: evidence on ", join(e.variables, ", "),
+            " is downstream of decision :", e.decision,
+            "; its probability may depend on the policy. Use ExhaustivePolicySearch ",
+            "for action-descendant evidence"
+        )
     else
-        print(io, "IrregularDiagramError: when decision :", e.decision,
-              " is maximised, the probability potential is not constant in :", e.decision)
+        print(
+            io, "IrregularDiagramError: when decision :", e.decision,
+            " is maximised, the probability potential is not constant in :", e.decision
+        )
         isempty(e.variables) ||
             print(io, " over ", join(e.variables, ", "))
-        print(io,
-              "; decision variable elimination is exact only when the chance mechanisms do ",
-              "not depend on the action. If the variation is at the scale of the kernel ",
-              "normalisation tolerance, pass a matching atol; otherwise use ",
-              "ExhaustivePolicySearch")
+        print(
+            io,
+            "; decision variable elimination is exact only when the chance mechanisms do ",
+            "not depend on the action. If the variation is at the scale of the kernel ",
+            "normalisation tolerance, pass a matching atol; otherwise use ",
+            "ExhaustivePolicySearch"
+        )
     end
     return nothing
 end

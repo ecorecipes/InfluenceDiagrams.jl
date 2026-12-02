@@ -52,33 +52,33 @@ using FiniteKernels: label_index
 using BayesianNetworks
 using BayesianNetworks: Graphviz
 using BayesianNetworks: AbstractVariableSpace, AbstractBayesNet, BayesNetError,
-                        MissingMechanismError, DuplicateGeneratorError,
-                        DanglingReferenceError, MissingAttributeError, PositionError,
-                        DuplicateNameError,
-                        CyclicBayesNetError, UnknownVariableError, UnknownStateError,
-                        MissingKernelError, ModelTooLargeError, UnsupportedNodeKindError,
-                        KernelBindingError, MechanismRecord, ModelEvent,
-                        hard_intervention_name, json_bayesnet, FormatError
+    MissingMechanismError, DuplicateGeneratorError,
+    DanglingReferenceError, MissingAttributeError, PositionError,
+    DuplicateNameError,
+    CyclicBayesNetError, UnknownVariableError, UnknownStateError,
+    MissingKernelError, ModelTooLargeError, UnsupportedNodeKindError,
+    KernelBindingError, MechanismRecord, ModelEvent,
+    hard_intervention_name, json_bayesnet, FormatError
 # OrderedCollections' type, which BayesianNetworks imports and returns for its CatColab
 # documents; taking that binding adds no dependency here (see CLAUDE.md).
 using BayesianNetworks: OrderedDict
 using BayesianNetworkInference: BayesianNetworkInference, Factor, scope, unit_factor,
-                                multiply, marginalize, maximize,
-                                argmax_table, condition, reorder, FactorGraph,
-                                elimination_order, EliminationStrategy, MinFill
+    multiply, marginalize, maximize,
+    argmax_table, condition, reorder, FactorGraph,
+    elimination_order, EliminationStrategy, MinFill
 using BayesianNetworkFormats: NetworkIR, IRVariable, MAUNode, ChanceNode, DecisionNode,
-                              UtilityNode, read_network, write_network, fixture_path
+    UtilityNode, read_network, write_network, fixture_path
 
 import BayesianNetworks: validate, to_graphviz
 import BayesianNetworks: validation_errors, observe, unobserve, do_intervention,
-                         soft_intervention, bind_kernel, bind_cpt, kernel, space,
-                         parent_space, syntax, spaces, kernels, evidence, history, extras,
-                         canonicalize, is_isomorphic, marginal, joint_distribution,
-                         joint_table, missing_kernels, has_semantics, intervened_variables,
-                         is_intervened, schema_json, sample,
-                         unroll, horizon, variable_at, time_index, lagged, lag_of,
-                         is_lagged, slice_variables, is_unrolled, initial_network,
-                         transition_network, current_variables, lagged_variables
+    soft_intervention, bind_kernel, bind_cpt, kernel, space,
+    parent_space, syntax, spaces, kernels, evidence, history, extras,
+    canonicalize, is_isomorphic, marginal, joint_distribution,
+    joint_table, missing_kernels, has_semantics, intervened_variables,
+    is_intervened, schema_json, sample,
+    unroll, horizon, variable_at, time_index, lagged, lag_of,
+    is_lagged, slice_variables, is_unrolled, initial_network,
+    transition_network, current_variables, lagged_variables
 import BayesianNetworkFormats: NetworkIR
 import BayesianNetworkInference: Factor, scope
 import EcologicalInterfaces: AbstractUtility, FunctionUtility
@@ -87,17 +87,17 @@ import EcologicalInterfaces: AbstractUtility, FunctionUtility
 # influence-diagram users need directly.
 export nparts, parts, subpart, incident, add_part!, set_subpart!, cascading_rem_part!
 export KernelRef, NamedRef, PointMassRef, PolicyRef, NoRef, BayesNet, BayesModel,
-       SchBayesNet, AbstractBayesNet, add_variable!, add_state!, add_mechanism!,
-       add_input!, variable_id, variables, variable_names, variable_name, has_variable,
-       states, nstates, mechanisms, mechanism_of, has_mechanism, parents, children,
-       inputs, target, mechanism_name, kernel_ref, topological_order, is_acyclic,
-       variable_graph, validate, validation_errors, canonicalize, is_isomorphic,
-       syntax, spaces, kernels, evidence, history, extras, bind_kernel, bind_cpt, kernel,
-       space, parent_space, observe, unobserve, do_intervention, soft_intervention,
-       joint_distribution, joint_table, marginal, missing_kernels, has_semantics,
-       intervened_variables, is_intervened, schema_json, sample, fixture_path
+    SchBayesNet, AbstractBayesNet, add_variable!, add_state!, add_mechanism!,
+    add_input!, variable_id, variables, variable_names, variable_name, has_variable,
+    states, nstates, mechanisms, mechanism_of, has_mechanism, parents, children,
+    inputs, target, mechanism_name, kernel_ref, topological_order, is_acyclic,
+    variable_graph, validate, validation_errors, canonicalize, is_isomorphic,
+    syntax, spaces, kernels, evidence, history, extras, bind_kernel, bind_cpt, kernel,
+    space, parent_space, observe, unobserve, do_intervention, soft_intervention,
+    joint_distribution, joint_table, marginal, missing_kernels, has_semantics,
+    intervened_variables, is_intervened, schema_json, sample, fixture_path
 export FiniteAxis, FiniteSpace, FiniteKernel, cpt, state, point_mass, deterministic,
-       uniform, probability, labels, joint_states, is_normalized, random_kernel
+    uniform, probability, labels, joint_states, is_normalized, random_kernel
 export Factor, scope, NetworkIR
 # Re-exported exception types (ADR 0013). This package re-exports much of the
 # BayesianNetworks and BayesianNetworkInference APIs, so it re-exports, wholesale, every
@@ -120,42 +120,42 @@ end
 
 # errors.jl
 export InfluenceDiagramError, UnknownDecisionError, UnknownUtilityError,
-       DecisionUniquenessError, InvalidInformationSetError, DecisionPrecedenceCycleError,
-       PolicySignatureError, UtilityScopeError, IncompleteStrategyError,
-       MissingUtilityError, PolicySearchTooLargeError, SearchNodeLimitError,
-       MixedIntegerSolverError,
-       UnsupportedAggregationError,
-       IrregularDiagramError, EvidenceOnActionError, UneliminatedVariablesError,
-       DVEExportError, ExogenousCoverageError, ContextStateCountError
+    DecisionUniquenessError, InvalidInformationSetError, DecisionPrecedenceCycleError,
+    PolicySignatureError, UtilityScopeError, IncompleteStrategyError,
+    MissingUtilityError, PolicySearchTooLargeError, SearchNodeLimitError,
+    MixedIntegerSolverError,
+    UnsupportedAggregationError,
+    IrregularDiagramError, EvidenceOnActionError, UneliminatedVariablesError,
+    DVEExportError, ExogenousCoverageError, ContextStateCountError
 # schemas.jl
 export SchInfluenceDiagram, AbstractInfluenceDiagram, InfluenceDiagramUntyped,
-       InfluenceDiagram
+    InfluenceDiagram
 # construction.jl
 export decision_id, utility_id, add_decision!, add_information!, add_utility!,
-       add_utility_input!, add_precedence!, influence_diagram
+    add_utility_input!, add_precedence!, influence_diagram
 # inspection.jl
 export decisions, decision_names, decision_name, decision_variable, decision_of,
-       is_decision, decision_information, information_ids, information_names, utilities,
-       utility_names, utility_name, utility_scope, utility_input_ids, utility_scope_names,
-       utility_ref, precedences, decision_order, action_variables, chance_variables,
-       action_names, chance_names, information_graph, no_forgetting_arcs,
-       is_no_forgetting
+    is_decision, decision_information, information_ids, information_names, utilities,
+    utility_names, utility_name, utility_scope, utility_input_ids, utility_scope_names,
+    utility_ref, precedences, decision_order, action_variables, chance_variables,
+    action_names, chance_names, information_graph, no_forgetting_arcs,
+    is_no_forgetting
 # serialization.jl
 export json_influence_diagram, parse_json_influence_diagram, write_json_influence_diagram,
-       read_json_influence_diagram
+    read_json_influence_diagram
 # policies.jl
 export AbstractPolicy, DeterministicPolicy, StochasticPolicy, ConstantPolicy,
-       policy_kernel, policy_table, Strategy, policies, is_complete, missing_policies,
-       validate_policy, all_deterministic_policies, n_deterministic_policies,
-       deterministic_policy
+    policy_kernel, policy_table, Strategy, policies, is_complete, missing_policies,
+    validate_policy, all_deterministic_policies, n_deterministic_policies,
+    deterministic_policy
 # utilities.jl
 export AbstractUtility, TabularUtility, FunctionUtility, utility_value, utility_factor,
-       utility_table
+    utility_table
 # model.jl
 export InfluenceDiagramModel, bayes_model, strategy, bound_utilities, bind_utility,
-       utility, missing_utilities, fix_decision, set_policy, unset_policy, with_information,
-       without_information, with_no_forgetting, action_space, information_space,
-       all_deterministic_strategies, n_deterministic_strategies
+    utility, missing_utilities, fix_decision, set_policy, unset_policy, with_information,
+    without_information, with_no_forgetting, action_space, information_space,
+    all_deterministic_strategies, n_deterministic_strategies
 # instantiate.jl
 export instantiate, policy_mechanism_name
 # context.jl
@@ -164,14 +164,14 @@ export DecisionContext
 export total_utility, expected_utility
 # exhaustive.jl
 export DecisionBackend, ExhaustivePolicySearch, BranchAndBoundPolicySearch,
-       MixedIntegerPolicySearch, rooted_junction_tree,
-       DecisionSolution, optimize
+    MixedIntegerPolicySearch, rooted_junction_tree,
+    DecisionSolution, optimize
 # valuation.jl
 export Valuation, combine, sum_out, max_out
 # decision_elimination.jl
 export DecisionVariableElimination, strong_elimination_order, decision_elimination,
-       expected_value_of_information, expected_value_of_perfect_information,
-       admissible_information
+    expected_value_of_information, expected_value_of_perfect_information,
+    admissible_information
 # formats_bridge.jl
 export read_influence_diagram, write_influence_diagram
 # certificates.jl
@@ -182,12 +182,12 @@ export to_graphviz
 # dynamic.jl
 export DynamicInfluenceDiagram, discount_factor, solve_dynamic, sequential_harvest_did
 export unroll, horizon, variable_at, time_index, lagged, lag_of, is_lagged,
-       slice_variables, is_unrolled, initial_network, transition_network,
-       current_variables, lagged_variables
+    slice_variables, is_unrolled, initial_network, transition_network,
+    current_variables, lagged_variables
 # examples.jl
 export umbrella_diagram, umbrella_model, reference_grazing_diagram,
-       reference_grazing_model, two_stage_diagram, two_stage_model,
-       used_car_buyer_model, pig_breeding_model
+    reference_grazing_model, two_stage_diagram, two_stage_model,
+    used_car_buyer_model, pig_breeding_model
 
 include("errors.jl")
 include("schemas.jl")

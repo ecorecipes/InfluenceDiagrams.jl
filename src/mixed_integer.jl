@@ -59,8 +59,10 @@ struct MixedIntegerPolicySearch <: DecisionBackend
     optimizer::Any
     silent::Bool
     max_cluster_states::Int
-    function MixedIntegerPolicySearch(optimizer; silent::Bool=true,
-                                      max_cluster_states::Integer=1_000_000)
+    function MixedIntegerPolicySearch(
+            optimizer; silent::Bool = true,
+            max_cluster_states::Integer = 1_000_000
+        )
         max_cluster_states >= 1 ||
             throw(ArgumentError("max_cluster_states must be at least 1, got $(max_cluster_states)"))
         return new(optimizer, silent, Int(max_cluster_states))
@@ -88,10 +90,12 @@ end
 # The parents of every variable: the inputs of its mechanism for a chance variable, in
 # input order, and its information set for an action, in `information_position` order.
 function _decision_parents(id::AbstractInfluenceDiagram)
-    parents = Dict{Symbol,Vector{Symbol}}(x => Symbol[] for x in variable_names(id))
+    parents = Dict{Symbol, Vector{Symbol}}(x => Symbol[] for x in variable_names(id))
     for mech in mechanisms(id)
-        parents[variable_name(id, target(id, mech))] = Symbol[variable_name(id, p)
-                                                              for p in inputs(id, mech)]
+        parents[variable_name(id, target(id, mech))] = Symbol[
+            variable_name(id, p)
+                for p in inputs(id, mech)
+        ]
     end
     for d in decisions(id)
         parents[variable_name(id, decision_variable(id, d))] = information_names(id, d)
@@ -116,12 +120,14 @@ holding a variable are connected, and every variable of a cluster precedes the c
 own. `scopes` (lists of variable names) are further sets that some cluster must hold;
 by default the scopes of the utilities.
 """
-function rooted_junction_tree(id::AbstractInfluenceDiagram;
-                              scopes=[utility_scope_names(id, u) for u in utilities(id)])
+function rooted_junction_tree(
+        id::AbstractInfluenceDiagram;
+        scopes = [utility_scope_names(id, u) for u in utilities(id)]
+    )
     order = _decision_topological_order(id)
-    position = Dict{Symbol,Int}(x => i for (i, x) in enumerate(order))
+    position = Dict{Symbol, Int}(x => i for (i, x) in enumerate(order))
     parents = _decision_parents(id)
-    members = Dict{Symbol,Set{Symbol}}(x => Set{Symbol}([x; parents[x]]) for x in order)
+    members = Dict{Symbol, Set{Symbol}}(x => Set{Symbol}([x; parents[x]]) for x in order)
     # A scope behaves as a variable placed after every other: it passes its members to the
     # cluster of the latest of them.
     for scope in scopes
@@ -132,7 +138,7 @@ function rooted_junction_tree(id::AbstractInfluenceDiagram;
         latest = argmax(x -> position[x], scope)
         union!(members[latest], scope)
     end
-    parent = Dict{Symbol,Union{Nothing,Symbol}}()
+    parent = Dict{Symbol, Union{Nothing, Symbol}}()
     for x in reverse(order)
         rest = setdiff(members[x], (x,))
         if isempty(rest)
@@ -143,8 +149,12 @@ function rooted_junction_tree(id::AbstractInfluenceDiagram;
             parent[x] = latest
         end
     end
-    clusters = Dict{Symbol,Vector{Symbol}}(x => sort!(collect(members[x]);
-                                                      by=y -> position[y]) for x in order)
+    clusters = Dict{Symbol, Vector{Symbol}}(
+        x => sort!(
+            collect(members[x]);
+            by = y -> position[y]
+        ) for x in order
+    )
     return (; order, clusters, parent)
 end
 
@@ -156,31 +166,40 @@ end
 # the layout of a `DeterministicPolicy` table.
 function _strategy_from_indices(m::InfluenceDiagramModel, ds, tables)
     id = syntax(m)
-    policies = Dict{Symbol,AbstractPolicy}()
+    policies = Dict{Symbol, AbstractPolicy}()
     for (i, d) in enumerate(ds)
         name = decision_name(id, d)
         information = _information_axes(m, d)
         act = _action_axis(m, d)
-        labels = reshape(Symbol[act.labels[a] for a in tables[i]],
-                         Tuple(length(a) for a in information))
+        labels = reshape(
+            Symbol[act.labels[a] for a in tables[i]],
+            Tuple(length(a) for a in information)
+        )
         policies[name] = DeterministicPolicy(name, information, act, labels)
     end
     return Strategy(policies)
 end
 
 # The method the extension adds; `optimize` reaches it only when the extension is loaded.
-function _mixed_integer_optimize end
+@noinline function _mixed_integer_optimize(
+        ::Any, ::DecisionBackend;
+        max_states::Integer, atol::Real
+    )
+    throw(ArgumentError("MixedIntegerPolicySearch needs JuMP, which is not a dependency of InfluenceDiagrams: load it with `using JuMP` (and an optimizer such as HiGHS)"))
+end
 
-function optimize(m::InfluenceDiagramModel, b::MixedIntegerPolicySearch;
-                  max_states::Integer=1_000_000,
-                  atol::Real=BayesianNetworks.DEFAULT_ATOL,
-                  context::Union{Nothing,DecisionContext}=nothing)
+function optimize(
+        m::InfluenceDiagramModel, b::MixedIntegerPolicySearch;
+        max_states::Integer = 1_000_000,
+        atol::Real = BayesianNetworks.DEFAULT_ATOL,
+        context::Union{Nothing, DecisionContext} = nothing
+    )
     Base.get_extension(@__MODULE__, :InfluenceDiagramsJuMPExt) === nothing &&
         throw(ArgumentError("MixedIntegerPolicySearch needs JuMP, which is not a dependency of InfluenceDiagrams: load it with `using JuMP` (and an optimizer such as HiGHS)"))
     context === nothing || _active_context(context) === nothing ||
         throw(ArgumentError("MixedIntegerPolicySearch does not take a decision context; optimise against a context with ExhaustivePolicySearch"))
-    _check_solvable(m; atol=atol)
+    _check_solvable(m; atol = atol)
     isempty(evidence(m)) ||
         throw(ArgumentError("MixedIntegerPolicySearch does not take evidence; optimise a model with evidence with ExhaustivePolicySearch"))
-    return _mixed_integer_optimize(m, b; max_states=max_states, atol=atol)
+    return _mixed_integer_optimize(m, b; max_states = max_states, atol = atol)
 end

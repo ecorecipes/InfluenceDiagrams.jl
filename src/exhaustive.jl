@@ -61,8 +61,10 @@ end
 function ExhaustivePolicySearch(max_policies::Int, brute_force::Bool)
     return ExhaustivePolicySearch(max_policies, brute_force, false)
 end
-function ExhaustivePolicySearch(; max_policies::Integer=1_000_000, brute_force::Bool=false,
-                                stable::Bool=false)
+function ExhaustivePolicySearch(;
+        max_policies::Integer = 1_000_000, brute_force::Bool = false,
+        stable::Bool = false
+    )
     return ExhaustivePolicySearch(Int(max_policies), brute_force, stable)
 end
 
@@ -89,8 +91,10 @@ struct DecisionSolution
 end
 
 function Base.show(io::IO, s::DecisionSolution)
-    return print(io, "DecisionSolution(expected_utility = ", s.expected_utility, ", ",
-                 s.strategy, ")")
+    return print(
+        io, "DecisionSolution(expected_utility = ", s.expected_utility, ", ",
+        s.strategy, ")"
+    )
 end
 
 """
@@ -112,10 +116,12 @@ a terminal utility added to the total utility. Only [`ExhaustivePolicySearch`](@
 one; [`DecisionVariableElimination`](@ref) raises `ArgumentError`, as does a context on a
 model with evidence. An empty `DecisionContext()` is the same as none.
 """
-function optimize(m::InfluenceDiagramModel;
-                  backend::DecisionBackend=DecisionVariableElimination(),
-                  atol::Real=BayesianNetworks.DEFAULT_ATOL, kw...)
-    return optimize(m, backend; atol=atol, kw...)
+function optimize(
+        m::InfluenceDiagramModel;
+        backend::DecisionBackend = DecisionVariableElimination(),
+        atol::Real = BayesianNetworks.DEFAULT_ATOL, kw...
+    )
+    return optimize(m, backend; atol = atol, kw...)
 end
 
 # Preconditions of both backends: closed, uniquely named, fully bound, and no evidence
@@ -126,15 +132,17 @@ end
 # With an (active) decision context the model need not be closed: its exogenous variables
 # must be exactly those the context's prior covers (`_check_context`, which also refuses
 # evidence), and everything else is checked as without one.
-function _check_solvable(m::InfluenceDiagramModel;
-                         atol::Real=BayesianNetworks.DEFAULT_ATOL,
-                         context::Union{Nothing,DecisionContext}=nothing)
+function _check_solvable(
+        m::InfluenceDiagramModel;
+        atol::Real = BayesianNetworks.DEFAULT_ATOL,
+        context::Union{Nothing, DecisionContext} = nothing
+    )
     if context === nothing
-        validate(m; closed=true, unique_names=true, semantics=true, atol=atol)
+        validate(m; closed = true, unique_names = true, semantics = true, atol = atol)
     else
         _refuse_context_evidence(m)
-        validate(m; closed=false, unique_names=true, semantics=true, atol=atol)
-        _check_context(m, context; atol=atol)
+        validate(m; closed = false, unique_names = true, semantics = true, atol = atol)
+        _check_context(m, context; atol = atol)
     end
     return nothing
 end
@@ -185,24 +193,32 @@ end
 # exactly when the strategy selects such a cell.
 # With a decision `context`, its prior is one more factor (first, over its variables) and its
 # terminal one more utility (last; a repeated variable indexes its diagonal).
-function _value_tables(m::InfluenceDiagramModel, keep::Vector{Symbol};
-                       max_states::Integer, track_negative::Bool=false,
-                       context::Union{Nothing,DecisionContext}=nothing)
+function _value_tables(
+        m::InfluenceDiagramModel, keep::Vector{Symbol};
+        max_states::Integer, track_negative::Bool = false,
+        context::Union{Nothing, DecisionContext} = nothing
+    )
     id = syntax(m)
     bm = m.model
     vars = variable_names(id)
-    n = prod(BigInt[nstates(id, x) for x in vars]; init=big(1))
+    n = prod(BigInt[nstates(id, x) for x in vars]; init = big(1))
     n <= max_states || throw(ModelTooLargeError(Int(min(n, typemax(Int))), max_states))
-    pos = Dict{Symbol,Int}(x => i for (i, x) in enumerate(vars))
+    pos = Dict{Symbol, Int}(x => i for (i, x) in enumerate(vars))
     dims = Tuple(nstates(id, x) for x in vars)
     factors_ = _FlatTable[]
     for mech in mechanisms(id)
         x = variable_name(id, target(id, mech))
         k = kernel(bm, x)
-        push!(factors_,
-              _FlatTable(k.table,
-                         Int[pos[x];
-                             Int[pos[variable_name(id, p)] for p in inputs(id, mech)]]))
+        push!(
+            factors_,
+            _FlatTable(
+                k.table,
+                Int[
+                    pos[x];
+                    Int[pos[variable_name(id, p)] for p in inputs(id, mech)]
+                ]
+            )
+        )
     end
     utils = _FlatTable[]
     for (name, u) in m.utilities
@@ -224,8 +240,10 @@ function _value_tables(m::InfluenceDiagramModel, keep::Vector{Symbol};
             push!(utils, _FlatTable(c, Int[pos[x] for x in tvars]))
         end
     end
-    ev = Tuple{Int,Int}[(pos[x], label_index(only(factors(space(bm, x))), s))
-                        for (x, s) in evidence(m)]
+    ev = Tuple{Int, Int}[
+        (pos[x], label_index(only(factors(space(bm, x))), s))
+            for (x, s) in evidence(m)
+    ]
     kpos = Int[pos[x] for x in keep]
     kdims = Tuple(dims[i] for i in kpos)
     N = zeros(Float64, kdims)
@@ -244,8 +262,10 @@ function _value_tables(m::InfluenceDiagramModel, keep::Vector{Symbol};
     # `dims` is built from the variable list, so its length is not in its type: the pass
     # runs behind a function barrier, which specialises the walk on the number of variables
     # instead of leaving every `CartesianIndex` operation in it dynamic.
-    unreliable = _accumulate_value_tables!(N, Z, negative, dims, factors_, utils, ev, kpos,
-                                           kstrides, track_negative)
+    unreliable = _accumulate_value_tables!(
+        N, Z, negative, dims, factors_, utils, ev, kpos,
+        kstrides, track_negative
+    )
     return N, Z, negative, unreliable
 end
 
@@ -254,12 +274,14 @@ end
 # product of nonzero entries fell below binary64's normal range: then a strategy's zero mass
 # may be an underflow rather than an exact zero (ADR 0014). A negative product comes from a
 # tolerated negative entry.
-function _accumulate_value_tables!(N::Array{Float64}, Z::Array{Float64},
-                                   negative::Union{Nothing,BitArray},
-                                   dims::NTuple{M,Int}, factors_::Vector{_FlatTable},
-                                   utils::Vector{_FlatTable}, ev::Vector{Tuple{Int,Int}},
-                                   kpos::Vector{Int}, kstrides::Vector{Int},
-                                   track_negative::Bool) where {M}
+function _accumulate_value_tables!(
+        N::Array{Float64}, Z::Array{Float64},
+        negative::Union{Nothing, BitArray},
+        dims::NTuple{M, Int}, factors_::Vector{_FlatTable},
+        utils::Vector{_FlatTable}, ev::Vector{Tuple{Int, Int}},
+        kpos::Vector{Int}, kstrides::Vector{Int},
+        track_negative::Bool
+    ) where {M}
     unreliable = false
     for ci in CartesianIndices(dims)
         consistent = true
@@ -285,7 +307,9 @@ function _accumulate_value_tables!(N::Array{Float64}, Z::Array{Float64},
         @inbounds for j in eachindex(kpos)
             k += kstrides[j] * (ci[kpos[j]] - 1)
         end
-        track_negative && takes_part && (@inbounds negative[k] = true)
+        if track_negative && takes_part && negative !== nothing
+            @inbounds negative[k] = true
+        end
         (p >= floatmin(Float64) && isfinite(p)) || (unreliable = true)
         p == 0 && continue
         u = 0.0
@@ -298,12 +322,14 @@ function _accumulate_value_tables!(N::Array{Float64}, Z::Array{Float64},
     return unreliable
 end
 
-function optimize(m::InfluenceDiagramModel, b::ExhaustivePolicySearch;
-                  max_states::Integer=1_000_000,
-                  atol::Real=BayesianNetworks.DEFAULT_ATOL,
-                  context::Union{Nothing,DecisionContext}=nothing)
+function optimize(
+        m::InfluenceDiagramModel, b::ExhaustivePolicySearch;
+        max_states::Integer = 1_000_000,
+        atol::Real = BayesianNetworks.DEFAULT_ATOL,
+        context::Union{Nothing, DecisionContext} = nothing
+    )
     ctx = _active_context(context)
-    _check_solvable(m; atol=atol, context=ctx)
+    _check_solvable(m; atol = atol, context = ctx)
     id = syntax(m)
     ds = decision_order(id)
     names_ = Symbol[decision_name(id, d) for d in ds]
@@ -315,15 +341,19 @@ function optimize(m::InfluenceDiagramModel, b::ExhaustivePolicySearch;
     best_strategy = Strategy()
     if b.brute_force || b.stable
         # With a context, the reference decomposition over the prior states, built once.
-        cases = ctx === nothing ? nothing : _context_cases(m, ctx; atol=atol)
+        cases = ctx === nothing ? nothing : _context_cases(m, ctx; atol = atol)
         for σ in all_deterministic_strategies(m)
             eu = try
                 if cases === nothing
-                    expected_utility(m, σ; max_states=max_states, atol=atol,
-                                     stable=b.stable)
+                    expected_utility(
+                        m, σ; max_states = max_states, atol = atol,
+                        stable = b.stable
+                    )
                 else
-                    _contextual_expected_utility(cases, σ; max_states=max_states,
-                                                 atol=atol, stable=b.stable)
+                    _contextual_expected_utility(
+                        cases, σ; max_states = max_states,
+                        atol = atol, stable = b.stable
+                    )
                 end
             catch err
                 err isa BayesianNetworks.ImpossibleEvidenceError || rethrow()
@@ -334,9 +364,13 @@ function optimize(m::InfluenceDiagramModel, b::ExhaustivePolicySearch;
             end
         end
         best == -Inf && throw(BayesianNetworks.ImpossibleEvidenceError(copy(evidence(m))))
-        return DecisionSolution(best, best_strategy,
-                                (nstrategies=Int(total),
-                                 method=b.stable ? :stable_brute_force : :brute_force))
+        return DecisionSolution(
+            best, best_strategy,
+            (
+                nstrategies = Int(total),
+                method = b.stable ? :stable_brute_force : :brute_force,
+            )
+        )
     end
     keep = Symbol[]
     for d in ds
@@ -354,29 +388,39 @@ function optimize(m::InfluenceDiagramModel, b::ExhaustivePolicySearch;
     # mechanism of the instantiated network, which has one per variable. A prior is exempt.
     ev = evidence(m)
     track = !isempty(ev) && _has_negative_entry(m)
-    N, Z, negative, unreliable = _value_tables(m, keep; max_states=max_states,
-                                               track_negative=track, context=ctx)
+    N, Z, negative, unreliable = _value_tables(
+        m, keep; max_states = max_states,
+        track_negative = track, context = ctx
+    )
     budget = track ? BayesianNetworks._joint_atol(atol, length(variable_names(id))) : 0.0
     # An underflowed or negative product makes a zero or small binary64 mass undecided, so
     # search strategy by strategy instead: `expected_utility` evaluates each one through
     # `BayesianNetworks.marginal`, which recomputes underflowed evidence exactly (ADR 0016)
     # and skips only strategies that make the evidence exactly impossible (ADR 0014).
     if unreliable
-        sol = optimize(m, ExhaustivePolicySearch(b.max_policies, true, false);
-                       max_states, atol, context=ctx)
-        return DecisionSolution(sol.expected_utility, sol.strategy,
-                                merge(sol.diagnostics, (exact_fallback=true,)))
+        sol = optimize(
+            m, ExhaustivePolicySearch(b.max_policies, true, false);
+            max_states, atol, context = ctx
+        )
+        return DecisionSolution(
+            sol.expected_utility, sol.strategy,
+            merge(sol.diagnostics, (exact_fallback = true,))
+        )
     end
     # The value table indexes each decision's policies, in the order of
     # `all_deterministic_strategies` (the first decision fastest).
     per_decision = [all_deterministic_policies(m, d) for d in ds]
-    kpos = Dict{Symbol,Int}(x => i for (i, x) in enumerate(keep))
+    kpos = Dict{Symbol, Int}(x => i for (i, x) in enumerate(keep))
     info_pos = [Int[kpos[x] for x in information_names(id, d)] for d in ds]
     act_pos = [kpos[variable_name(id, decision_variable(id, d))] for d in ds]
     act_labels = [_action_axis(m, d).labels for d in ds]
     # Policies as tables of action indices.
-    index_tables = [[map(a -> label_index(FiniteAxis(:a, act_labels[i]), a), p.table)
-                     for p in per_decision[i]] for i in eachindex(ds)]
+    index_tables = [
+        [
+            map(a -> label_index(FiniteAxis(:a, act_labels[i]), a), p.table)
+                for p in per_decision[i]
+        ] for i in eachindex(ds)
+    ]
     # A context's prior is a factor of `den`, and is never renormalised: its mass (one within
     # `atol`) is multiplied back, so that only the kernels' mass is divided out, as without a
     # context, and the value is `Σ_x μ(x) E_σ[U + c | x]` as the reference computes it.
@@ -391,8 +435,10 @@ function optimize(m::InfluenceDiagramModel, b::ExhaustivePolicySearch;
             for i in eachindex(ds)
                 ip = info_pos[i]
                 tabs[i][ntuple(j -> ci[ip[j]], length(ip))...] == ci[act_pos[i]] ||
-                    (ok = false;
-                     break)
+                    (
+                    ok = false;
+                    break
+                )
             end
             ok || continue
             num += N[ci]
@@ -401,16 +447,26 @@ function optimize(m::InfluenceDiagramModel, b::ExhaustivePolicySearch;
         end
         den > 0 || continue
         reaches_negative && den <= budget &&
-            throw(BayesianNetworks.IndeterminatePosteriorError(copy(ev),
-                                                               "the evidence mass $(den) is within the tolerance budget $(budget) of zero"))
+            throw(
+            BayesianNetworks.IndeterminatePosteriorError(
+                copy(ev),
+                "the evidence mass $(den) is within the tolerance budget $(budget) of zero"
+            )
+        )
         eu = prior_mass === nothing ? num / den : num / den * prior_mass
         if eu > best
             best = eu
-            best_strategy = Strategy(Dict{Symbol,AbstractPolicy}(names_[i] => per_decision[i][choice[i]]
-                                                                 for i in eachindex(ds)))
+            best_strategy = Strategy(
+                Dict{Symbol, AbstractPolicy}(
+                    names_[i] => per_decision[i][choice[i]]
+                        for i in eachindex(ds)
+                )
+            )
         end
     end
     best == -Inf && throw(BayesianNetworks.ImpossibleEvidenceError(copy(evidence(m))))
-    return DecisionSolution(best, best_strategy,
-                            (nstrategies=Int(total), method=:value_table))
+    return DecisionSolution(
+        best, best_strategy,
+        (nstrategies = Int(total), method = :value_table)
+    )
 end

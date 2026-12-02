@@ -33,30 +33,30 @@ network name, format, source, titles, positions, comments and extras are stored 
 `extras` in the layout of `BayesianNetworks.ir_extras`, with the multi-attribute utility
 nodes under `:mau`.
 """
-function InfluenceDiagramModel(ir::NetworkIR; atol::Real=1e-6, renormalize::Bool=false)
+function InfluenceDiagramModel(ir::NetworkIR; atol::Real = 1.0e-6, renormalize::Bool = false)
     for mau in ir.mau
-        all(w -> isapprox(w, 1.0; atol=atol), mau.weights) ||
+        all(w -> isapprox(w, 1.0; atol = atol), mau.weights) ||
             throw(UnsupportedAggregationError(mau.id, mau.weights))
     end
     id = InfluenceDiagram()
     for v in ir.variables
         v.kind == UtilityNode && continue
-        add_variable!(id, v.id; states=Symbol.(v.states))
+        add_variable!(id, v.id; states = Symbol.(v.states))
     end
     for v in ir.variables
         if v.kind == ChanceNode
-            add_mechanism!(id, v.id; inputs=v.parents, name=Symbol(v.id, "_mechanism"))
+            add_mechanism!(id, v.id; inputs = v.parents, name = Symbol(v.id, "_mechanism"))
         elseif v.kind == DecisionNode
-            add_decision!(id, v.id; information=v.parents)
+            add_decision!(id, v.id; information = v.parents)
         else
-            add_utility!(id, v.id; scope=v.parents)
+            add_utility!(id, v.id; scope = v.parents)
         end
     end
-    m = InfluenceDiagramModel(id; extras=_ir_extras(ir))
+    m = InfluenceDiagramModel(id; extras = _ir_extras(ir))
     for v in ir.variables
         v.table === nothing && continue
         if v.kind == ChanceNode
-            m = bind_cpt(m, v.id => v.table; atol=atol, renormalize=renormalize)
+            m = bind_cpt(m, v.id => v.table; atol = atol, renormalize = renormalize)
         elseif v.kind == UtilityNode
             m = bind_utility(m, v.id => v.table)
         end
@@ -76,15 +76,17 @@ Titles, positions, comments, deterministic flags, extras and any multi-attribute
 utility nodes are read back from `extras`. Evidence, history and the strategy
 are not part of the IR.
 """
-function NetworkIR(m::InfluenceDiagramModel;
-                   name::AbstractString=_extra(m, :name, "influence_diagram"))
+function NetworkIR(
+        m::InfluenceDiagramModel;
+        name::AbstractString = _extra(m, :name, "influence_diagram")
+    )
     id = syntax(m)
     bm = m.model
-    titles = _extra(m, :titles, Dict{Symbol,String}())
-    positions = _extra(m, :positions, Dict{Symbol,Any}())
-    comments = _extra(m, :comments, Dict{Symbol,String}())
+    titles = _extra(m, :titles, Dict{Symbol, String}())
+    positions = _extra(m, :positions, Dict{Symbol, Any}())
+    comments = _extra(m, :comments, Dict{Symbol, String}())
     deterministic = _extra(m, :deterministic, Symbol[])
-    vextras = _extra(m, :variable_extras, Dict{Symbol,Dict{Symbol,Any}}())
+    vextras = _extra(m, :variable_extras, Dict{Symbol, Dict{Symbol, Any}}())
     vars = IRVariable[]
     for v in variables(id)
         x = variable_name(id, v)
@@ -103,36 +105,50 @@ function NetworkIR(m::InfluenceDiagramModel;
                 end
                 k === nothing || (table = cpt(k))
             end
-            push!(vars,
-                  IRVariable(x; title=get(titles, x, ""), states=string.(states(id, v)),
-                             parents=ps, table=table, deterministic=x in deterministic,
-                             position=get(positions, x, nothing),
-                             comment=get(comments, x, ""),
-                             extras=get(vextras, x, Dict{Symbol,Any}())))
+            push!(
+                vars,
+                IRVariable(
+                    x; title = get(titles, x, ""), states = string.(states(id, v)),
+                    parents = ps, table = table, deterministic = x in deterministic,
+                    position = get(positions, x, nothing),
+                    comment = get(comments, x, ""),
+                    extras = get(vextras, x, Dict{Symbol, Any}())
+                )
+            )
         else
-            push!(vars,
-                  IRVariable(x; title=get(titles, x, ""), kind=DecisionNode,
-                             states=string.(states(id, v)),
-                             parents=information_names(id, d),
-                             position=get(positions, x, nothing),
-                             comment=get(comments, x, ""),
-                             extras=get(vextras, x, Dict{Symbol,Any}())))
+            push!(
+                vars,
+                IRVariable(
+                    x; title = get(titles, x, ""), kind = DecisionNode,
+                    states = string.(states(id, v)),
+                    parents = information_names(id, d),
+                    position = get(positions, x, nothing),
+                    comment = get(comments, x, ""),
+                    extras = get(vextras, x, Dict{Symbol, Any}())
+                )
+            )
         end
     end
     for u in utilities(id)
         name_u = utility_name(id, u)
         table = haskey(m.utilities, name_u) ?
-                utility_table(m.utilities[name_u], _utility_axes(m, u)) : nothing
-        push!(vars,
-              IRVariable(name_u; title=get(titles, name_u, ""), kind=UtilityNode,
-                         parents=utility_scope_names(id, u), table=table,
-                         position=get(positions, name_u, nothing),
-                         comment=get(comments, name_u, ""),
-                         extras=get(vextras, name_u, Dict{Symbol,Any}())))
+            utility_table(m.utilities[name_u], _utility_axes(m, u)) : nothing
+        push!(
+            vars,
+            IRVariable(
+                name_u; title = get(titles, name_u, ""), kind = UtilityNode,
+                parents = utility_scope_names(id, u), table = table,
+                position = get(positions, name_u, nothing),
+                comment = get(comments, name_u, ""),
+                extras = get(vextras, name_u, Dict{Symbol, Any}())
+            )
+        )
     end
-    return NetworkIR(name, vars; format=_extra(m, :format, :ir),
-                     source=_extra(m, :source, ""), mau=_extra(m, :mau, MAUNode[]),
-                     extras=_extra(m, :network_extras, Dict{Symbol,Any}()))
+    return NetworkIR(
+        name, vars; format = _extra(m, :format, :ir),
+        source = _extra(m, :source, ""), mau = _extra(m, :mau, MAUNode[]),
+        extras = _extra(m, :network_extras, Dict{Symbol, Any}())
+    )
 end
 
 """
@@ -147,10 +163,12 @@ m = read_influence_diagram(fixture_path("dne/umbrella.dne"))
 optimize(m).expected_utility   # 77.0
 ```
 """
-function read_influence_diagram(path::AbstractString; atol::Real=1e-6,
-                                renormalize::Bool=false, kw...)
-    ir = read_network(path; atol=atol, renormalize=renormalize, kw...)
-    return InfluenceDiagramModel(ir; atol=atol, renormalize=renormalize)
+function read_influence_diagram(
+        path::AbstractString; atol::Real = 1.0e-6,
+        renormalize::Bool = false, kw...
+    )
+    ir = read_network(path; atol = atol, renormalize = renormalize, kw...)
+    return InfluenceDiagramModel(ir; atol = atol, renormalize = renormalize)
 end
 
 """
@@ -160,8 +178,10 @@ end
 or detected from the extension of `path` (`.dne`, `.xdsl` and `.net` carry decision
 and utility nodes).
 """
-function write_influence_diagram(path::AbstractString, m::InfluenceDiagramModel;
-                                 format=nothing,
-                                 name::AbstractString=_extra(m, :name, "influence_diagram"))
-    return write_network(path, NetworkIR(m; name=name); format=format)
+function write_influence_diagram(
+        path::AbstractString, m::InfluenceDiagramModel;
+        format = nothing,
+        name::AbstractString = _extra(m, :name, "influence_diagram")
+    )
+    return write_network(path, NetworkIR(m; name = name); format = format)
 end

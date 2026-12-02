@@ -67,19 +67,28 @@ function _check_decisions!(errs, id::AbstractInfluenceDiagram, closed::Bool)
         ds = incident(id, v, :decision_variable)
         ms = incident(id, v, :target)
         if length(ds) > 1
-            push!(errs,
-                  DecisionUniquenessError(subpart(id, ds[2], :decision_name),
-                                          variable_name(id, v), :duplicate_decision))
+            push!(
+                errs,
+                DecisionUniquenessError(
+                    decision_name(id, ds[2]),
+                    variable_name(id, v), :duplicate_decision
+                )
+            )
         end
         if !isempty(ds) && !isempty(ms)
-            push!(errs,
-                  DecisionUniquenessError(subpart(id, first(ds), :decision_name),
-                                          variable_name(id, v), :has_mechanism))
+            push!(
+                errs,
+                DecisionUniquenessError(
+                    decision_name(id, first(ds)),
+                    variable_name(id, v), :has_mechanism
+                )
+            )
         end
         if closed && isempty(ds) && isempty(ms)
             push!(errs, MissingMechanismError(variable_name(id, v), v))
         end
     end
+    return
 end
 
 function _check_id_positions!(errs, id::AbstractInfluenceDiagram)
@@ -88,23 +97,30 @@ function _check_id_positions!(errs, id::AbstractInfluenceDiagram)
         isempty(members) && continue
         positions = sort(Int[subpart(id, i, :information_position) for i in members])
         positions == 1:length(positions) ||
-            push!(errs,
-                  PositionError(:InformationInput, subpart(id, d, :decision_name), d,
-                                positions))
+            push!(
+            errs,
+            PositionError(
+                :InformationInput, decision_name(id, d), d,
+                positions
+            )
+        )
     end
     for u in parts(id, :Utility)
         members = incident(id, u, :utility_node)
         isempty(members) && continue
         positions = sort(Int[subpart(id, i, :utility_position) for i in members])
         positions == 1:length(positions) ||
-            push!(errs,
-                  PositionError(:UtilityInput, subpart(id, u, :utility_name), u, positions))
+            push!(
+            errs,
+            PositionError(:UtilityInput, utility_name(id, u), u, positions)
+        )
     end
+    return
 end
 
 function _check_information_sets!(errs, id::AbstractInfluenceDiagram)
     for d in parts(id, :Decision)
-        dname = subpart(id, d, :decision_name)
+        dname = decision_name(id, d)
         a = subpart(id, d, :decision_variable)
         seen = Set{Int}()
         for i in information_ids(id, d)
@@ -112,12 +128,15 @@ function _check_information_sets!(errs, id::AbstractInfluenceDiagram)
             if v == a
                 push!(errs, InvalidInformationSetError(dname, variable_name(id, v), :self))
             elseif v in seen
-                push!(errs,
-                      InvalidInformationSetError(dname, variable_name(id, v), :duplicate))
+                push!(
+                    errs,
+                    InvalidInformationSetError(dname, variable_name(id, v), :duplicate)
+                )
             end
             push!(seen, v)
         end
     end
+    return
 end
 
 function _check_utility_scopes!(errs, id::AbstractInfluenceDiagram)
@@ -126,13 +145,18 @@ function _check_utility_scopes!(errs, id::AbstractInfluenceDiagram)
         for i in utility_input_ids(id, u)
             v = subpart(id, i, :utility_variable)
             v in seen &&
-                push!(errs,
-                      UtilityScopeError(subpart(id, u, :utility_name), :duplicate,
-                                        unique(utility_scope(id, u)),
-                                        utility_scope(id, u)))
+                push!(
+                errs,
+                UtilityScopeError(
+                    utility_name(id, u), :duplicate,
+                    unique(utility_scope(id, u)),
+                    utility_scope(id, u)
+                )
+            )
             push!(seen, v)
         end
     end
+    return
 end
 
 # Items 4, 8 and 11 together: the combined graph must be acyclic. When it is not, the
@@ -151,16 +175,22 @@ function _check_information_order!(errs, id::AbstractInfluenceDiagram)
         down = Set(_reachable(g_arcs, a))
         for v in decision_information(id, d)
             (v in down || v == a) || continue
-            push!(errs,
-                  InvalidInformationSetError(subpart(id, d, :decision_name),
-                                             variable_name(id, v), :downstream))
+            push!(
+                errs,
+                InvalidInformationSetError(
+                    decision_name(id, d),
+                    variable_name(id, v), :downstream
+                )
+            )
             found = true
         end
     end
     found && return nothing
-    ds = [subpart(id, d, :decision_name)
-          for d in parts(id, :Decision)
-          if subpart(id, d, :decision_variable) in remaining]
+    ds = [
+        decision_name(id, d)
+            for d in parts(id, :Decision)
+            if subpart(id, d, :decision_variable) in remaining
+    ]
     push!(errs, DecisionPrecedenceCycleError(ds))
     return nothing
 end
@@ -173,23 +203,31 @@ function _check_precedence!(errs, id::AbstractInfluenceDiagram)
     end
     _, remaining = _kahn(g)
     isempty(remaining) ||
-        push!(errs,
-              DecisionPrecedenceCycleError([subpart(id, d, :decision_name)
-                                            for d in remaining]))
+        push!(
+        errs,
+        DecisionPrecedenceCycleError(
+            [
+                decision_name(id, d)
+                    for d in remaining
+            ]
+        )
+    )
     return nothing
 end
 
 function _check_id_names!(errs, id::AbstractInfluenceDiagram)
-    for (ob, attr) in ((:Decision, :decision_name), (:Utility, :utility_name))
-        groups = Dict{Symbol,Vector{Int}}()
+    for ob in (:Decision, :Utility)
+        groups = Dict{Symbol, Vector{Int}}()
         for p in parts(id, ob)
-            push!(get!(groups, subpart(id, p, attr), Int[]), p)
+            name = ob == :Decision ? decision_name(id, p) : utility_name(id, p)
+            push!(get!(groups, name, Int[]), p)
         end
         for name in sort!(collect(keys(groups)))
             ids = groups[name]
             length(ids) > 1 && push!(errs, DuplicateNameError(ob, name, ids))
         end
     end
+    return
 end
 
 """
@@ -207,10 +245,14 @@ one generator, a chance mechanism or a decision (`MissingMechanismError` otherwi
 With `unique_names = true` decision and utility names must be unique as well as
 variable and mechanism names (`DuplicateNameError`).
 """
-function validation_errors(id::AbstractInfluenceDiagram; closed::Bool=false,
-                           unique_names::Bool=false)
-    errs = invoke(validation_errors, Tuple{AbstractBayesNet}, id; closed=false,
-                  unique_names=unique_names)
+function validation_errors(
+        id::AbstractInfluenceDiagram; closed::Bool = false,
+        unique_names::Bool = false
+    )
+    errs = invoke(
+        validation_errors, Tuple{AbstractBayesNet}, id; closed = false,
+        unique_names = unique_names
+    )
     refs_ok = _check_id_references!(errs, id)
     # The chance-part checks cover every `Label` and `Position` attribute of the diagram's
     # schema, `decision_name` to `utility_position` included; the checks below read them.

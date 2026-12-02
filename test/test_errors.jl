@@ -23,15 +23,19 @@ end
     @testset "re-exports" begin
         exported = names(InfluenceDiagrams)
         for M in (BayesianNetworks, BayesianNetworkInference),
-            n in exported_exception_names(M)
+                n in exported_exception_names(M)
 
             @test n in exported
             @test getglobal(InfluenceDiagrams, n) === getglobal(M, n)
         end
-        @test issubset([:ImpossibleEvidenceError, :ScopeError, :InferenceError,
-                        :FiniteKernelsError, :BayesianNetworkFormatsError,
-                        :AnyBayesNetError],
-                       exported)
+        @test issubset(
+            [
+                :ImpossibleEvidenceError, :ScopeError, :InferenceError,
+                :FiniteKernelsError, :BayesianNetworkFormatsError,
+                :AnyBayesNetError,
+            ],
+            exported
+        )
         # Formats' root only, never its concrete types.
         for n in exported_exception_names(BayesianNetworkFormats)
             n === :BayesianNetworkFormatsError && continue
@@ -41,12 +45,16 @@ end
 
     @testset "frozen names" begin
         adapter = Module(:AdapterLike)
-        Core.eval(adapter,
-                  :(using BayesianNetworks, BayesianNetworkInference, InfluenceDiagrams))
-        shown(T) = sprint(show, T; context=:module => adapter)
-        for (T, M) in ((ImpossibleEvidenceError, BayesianNetworks),
-                       (IrregularDiagramError, InfluenceDiagrams),
-                       (ScopeError, BayesianNetworkInference))
+        Core.eval(
+            adapter,
+            :(using BayesianNetworks, BayesianNetworkInference, InfluenceDiagrams)
+        )
+        shown(T) = sprint(show, T; context = :module => adapter)
+        for (T, M) in (
+                (ImpossibleEvidenceError, BayesianNetworks),
+                (IrregularDiagramError, InfluenceDiagrams),
+                (ScopeError, BayesianNetworkInference),
+            )
             @test parentmodule(T) === M
             @test string(T) == string(nameof(T))
             @test shown(T) == string(nameof(T))
@@ -55,7 +63,7 @@ end
 
     @testset "a trace budget is a TraceLimitError, not a ScopeError (ADR 0015)" begin
         e = try
-            trace_decision_elimination(umbrella_model(); max_entries=1)
+            trace_decision_elimination(umbrella_model(); max_entries = 1)
         catch err
             err
         end

@@ -60,20 +60,24 @@ given order (information positions `1:length(information)`), and return the deci
 part id. The variable keeps whatever mechanism it has; a decision whose action variable
 has a chance mechanism is a validation error, not a construction error.
 """
-function add_decision!(id::AbstractInfluenceDiagram, variable;
-                       information::AbstractVector=Symbol[],
-                       name::Symbol=_display_name(id, variable))
+function add_decision!(
+        id::AbstractInfluenceDiagram, variable;
+        information::AbstractVector = Symbol[],
+        name::Symbol = _display_name(id, variable)
+    )
     v = _variable_id(id, variable)
-    d = add_part!(id, :Decision; decision_variable=v, decision_name=name)
+    d = add_part!(id, :Decision; decision_variable = v, decision_name = name)
     for (i, x) in enumerate(information)
-        add_part!(id, :InformationInput; information_decision=d,
-                  information_variable=_variable_id(id, x), information_position=i)
+        add_part!(
+            id, :InformationInput; information_decision = d,
+            information_variable = _variable_id(id, x), information_position = i
+        )
     end
     return d
 end
 
 _display_name(::AbstractVariableSpace, name::Symbol) = name
-_display_name(id::AbstractVariableSpace, v::Integer) = subpart(id, Int(v), :variable_name)
+_display_name(id::AbstractVariableSpace, v::Integer) = variable_name(id, Int(v))
 
 """
     add_information!(id, decision, variable; position = ninformation + 1) -> Int
@@ -82,13 +86,21 @@ Append `variable` to the information set of `decision` (both names or part ids; 
 decision may also be named by its action variable) and return the new
 `InformationInput` part id.
 """
-function add_information!(id::AbstractInfluenceDiagram, decision, variable;
-                          position::Integer=length(incident(id, _decision_id(id, decision),
-                                                            :information_decision)) + 1)
+function add_information!(
+        id::AbstractInfluenceDiagram, decision, variable;
+        position::Integer = length(
+            incident(
+                id, _decision_id(id, decision),
+                :information_decision
+            )
+        ) + 1
+    )
     d = _decision_id(id, decision)
     v = _variable_id(id, variable)
-    return add_part!(id, :InformationInput; information_decision=d,
-                     information_variable=v, information_position=Int(position))
+    return add_part!(
+        id, :InformationInput; information_decision = d,
+        information_variable = v, information_position = Int(position)
+    )
 end
 
 """
@@ -98,12 +110,16 @@ Add a utility node called `name` reading the variables `scope` in the given orde
 (utility positions `1:length(scope)`) and return its part id. Utilities are not
 variables: they have no states and can never be parents.
 """
-function add_utility!(id::AbstractInfluenceDiagram, name::Symbol;
-                      scope::AbstractVector=Symbol[], utility_ref=NoRef())
-    u = add_part!(id, :Utility; utility_name=name, utility_ref=utility_ref)
+function add_utility!(
+        id::AbstractInfluenceDiagram, name::Symbol;
+        scope::AbstractVector = Symbol[], utility_ref = NoRef()
+    )
+    u = add_part!(id, :Utility; utility_name = name, utility_ref = utility_ref)
     for (i, x) in enumerate(scope)
-        add_part!(id, :UtilityInput; utility_node=u, utility_variable=_variable_id(id, x),
-                  utility_position=i)
+        add_part!(
+            id, :UtilityInput; utility_node = u, utility_variable = _variable_id(id, x),
+            utility_position = i
+        )
     end
     return u
 end
@@ -114,13 +130,21 @@ end
 Append `variable` to the scope of utility node `utility` (names or part ids) and return
 the new `UtilityInput` part id.
 """
-function add_utility_input!(id::AbstractInfluenceDiagram, utility, variable;
-                            position::Integer=length(incident(id, _utility_id(id, utility),
-                                                              :utility_node)) + 1)
+function add_utility_input!(
+        id::AbstractInfluenceDiagram, utility, variable;
+        position::Integer = length(
+            incident(
+                id, _utility_id(id, utility),
+                :utility_node
+            )
+        ) + 1
+    )
     u = _utility_id(id, utility)
     v = _variable_id(id, variable)
-    return add_part!(id, :UtilityInput; utility_node=u, utility_variable=v,
-                     utility_position=Int(position))
+    return add_part!(
+        id, :UtilityInput; utility_node = u, utility_variable = v,
+        utility_position = Int(position)
+    )
 end
 
 """
@@ -135,7 +159,7 @@ decisions. Cycles are reported by [`validate`](@ref).
 function add_precedence!(id::AbstractInfluenceDiagram, p::Pair)
     e = _decision_id(id, first(p))
     l = _decision_id(id, last(p))
-    return add_part!(id, :DecisionPrecedence; earlier=e, later=l)
+    return add_part!(id, :DecisionPrecedence; earlier = e, later = l)
 end
 
 # DSL
@@ -179,36 +203,40 @@ julia> variable_name.(Ref(id), action_variables(id)), variable_name.(Ref(id), ch
 julia> validate(id; closed = true)
 ```
 """
-function influence_diagram(variables::Pair{Symbol,<:AbstractVector{Symbol}}...;
-                           mechanisms::AbstractVector=Pair{Symbol,Any}[],
-                           decisions::AbstractVector=Pair{Symbol,Any}[],
-                           utilities::AbstractVector=Pair{Symbol,Any}[],
-                           precedence::AbstractVector=Pair{Symbol,Symbol}[],
-                           closed::Bool=true, space_refs=Dict{Symbol,KernelRef}(),
-                           kernel_refs=Dict{Symbol,KernelRef}(),
-                           utility_refs=Dict{Symbol,KernelRef}())
+function influence_diagram(
+        variables::Pair{Symbol, <:AbstractVector{Symbol}}...;
+        mechanisms::AbstractVector = Pair{Symbol, Any}[],
+        decisions::AbstractVector = Pair{Symbol, Any}[],
+        utilities::AbstractVector = Pair{Symbol, Any}[],
+        precedence::AbstractVector = Pair{Symbol, Symbol}[],
+        closed::Bool = true, space_refs = Dict{Symbol, KernelRef}(),
+        kernel_refs = Dict{Symbol, KernelRef}(),
+        utility_refs = Dict{Symbol, KernelRef}()
+    )
     id = InfluenceDiagram()
     for (name, sts) in variables
-        add_variable!(id, name; states=sts, space_ref=get(space_refs, name, NoRef()))
+        add_variable!(id, name; states = sts, space_ref = get(space_refs, name, NoRef()))
     end
     generated = Set{Symbol}()
     for (t, ps) in mechanisms
-        add_mechanism!(id, t; inputs=_name_list(ps),
-                       kernel_ref=get(kernel_refs, t, NoRef()))
+        add_mechanism!(
+            id, t; inputs = _name_list(ps),
+            kernel_ref = get(kernel_refs, t, NoRef())
+        )
         push!(generated, t)
     end
     for (a, info) in decisions
-        add_decision!(id, a; information=_name_list(info))
+        add_decision!(id, a; information = _name_list(info))
         push!(generated, a)
     end
     if closed
         for (name, _) in variables
             name in generated && continue
-            add_mechanism!(id, name; kernel_ref=get(kernel_refs, name, NoRef()))
+            add_mechanism!(id, name; kernel_ref = get(kernel_refs, name, NoRef()))
         end
     end
     for (u, sc) in utilities
-        add_utility!(id, u; scope=_name_list(sc), utility_ref=get(utility_refs, u, NoRef()))
+        add_utility!(id, u; scope = _name_list(sc), utility_ref = get(utility_refs, u, NoRef()))
     end
     for p in precedence
         add_precedence!(id, p)

@@ -35,14 +35,16 @@ struct DynamicInfluenceDiagram
     discount::Float64
     horizon::Int
     no_forgetting::Bool
-    terminal_utilities::Dict{Symbol,AbstractUtility}
-    terminal_scopes::Dict{Symbol,Vector{Symbol}}
+    terminal_utilities::Dict{Symbol, AbstractUtility}
+    terminal_scopes::Dict{Symbol, Vector{Symbol}}
 end
 
-function _parse_terminal_utilities(initial::InfluenceDiagramModel,
-                                   term::AbstractDict)
-    us = Dict{Symbol,AbstractUtility}()
-    sc = Dict{Symbol,Vector{Symbol}}()
+function _parse_terminal_utilities(
+        initial::InfluenceDiagramModel,
+        term::AbstractDict
+    )
+    us = Dict{Symbol, AbstractUtility}()
+    sc = Dict{Symbol, Vector{Symbol}}()
     id = syntax(initial)
     for (k, v) in pairs(term)
         name = Symbol(k)
@@ -85,13 +87,15 @@ Construct a [`DynamicInfluenceDiagram`](@ref) from an initial-slice diagram/mode
 `HorizonError` if `horizon < 1`, and `DynamicTemplateError` (when `validate = true`) if
 the template is structurally inconsistent.
 """
-function DynamicInfluenceDiagram(initial::InfluenceDiagramModel,
-                                 transition::InfluenceDiagramModel;
-                                 discount::Real=1.0,
-                                 horizon::Integer=2,
-                                 no_forgetting::Bool=true,
-                                 terminal_utilities::AbstractDict=Dict{Symbol,Any}(),
-                                 validate::Bool=true)
+function DynamicInfluenceDiagram(
+        initial::InfluenceDiagramModel,
+        transition::InfluenceDiagramModel;
+        discount::Real = 1.0,
+        horizon::Integer = 2,
+        no_forgetting::Bool = true,
+        terminal_utilities::AbstractDict = Dict{Symbol, Any}(),
+        validate::Bool = true
+    )
     g = Float64(discount)
     (isfinite(g) && 0.0 < g <= 1.0) ||
         throw(ArgumentError("discount factor must lie in (0, 1], got $discount"))
@@ -103,10 +107,14 @@ function DynamicInfluenceDiagram(initial::InfluenceDiagramModel,
     return did
 end
 
-function DynamicInfluenceDiagram(initial::InfluenceDiagram,
-                                 transition::InfluenceDiagram; kwargs...)
-    return DynamicInfluenceDiagram(InfluenceDiagramModel(initial),
-                                   InfluenceDiagramModel(transition); kwargs...)
+function DynamicInfluenceDiagram(
+        initial::InfluenceDiagram,
+        transition::InfluenceDiagram; kwargs...
+    )
+    return DynamicInfluenceDiagram(
+        InfluenceDiagramModel(initial),
+        InfluenceDiagramModel(transition); kwargs...
+    )
 end
 
 initial_network(did::DynamicInfluenceDiagram) = did.initial
@@ -145,69 +153,91 @@ end
 
 function Base.:(==)(a::DynamicInfluenceDiagram, b::DynamicInfluenceDiagram)
     return a.initial == b.initial && a.transition == b.transition &&
-           a.discount == b.discount && a.horizon == b.horizon &&
-           a.no_forgetting == b.no_forgetting &&
-           a.terminal_utilities == b.terminal_utilities &&
-           a.terminal_scopes == b.terminal_scopes
+        a.discount == b.discount && a.horizon == b.horizon &&
+        a.no_forgetting == b.no_forgetting &&
+        a.terminal_utilities == b.terminal_utilities &&
+        a.terminal_scopes == b.terminal_scopes
 end
 
 function Base.hash(d::DynamicInfluenceDiagram, h::UInt)
-    return hash(d.terminal_scopes,
-                hash(d.terminal_utilities,
-                     hash(d.no_forgetting,
-                          hash(d.horizon,
-                               hash(d.discount,
-                                    hash(d.transition, hash(d.initial, h)))))))
+    return hash(
+        d.terminal_scopes,
+        hash(
+            d.terminal_utilities,
+            hash(
+                d.no_forgetting,
+                hash(
+                    d.horizon,
+                    hash(
+                        d.discount,
+                        hash(d.transition, hash(d.initial, h))
+                    )
+                )
+            )
+        )
+    )
 end
 
 function Base.show(io::IO, did::DynamicInfluenceDiagram)
-    return print(io, "DynamicInfluenceDiagram(", length(current_variables(did)),
-                 " variables/slice, ", nparts(syntax(did.transition), :Decision),
-                 " decision", nparts(syntax(did.transition), :Decision) == 1 ? "" : "s",
-                 "/slice, discount = ", did.discount, ", horizon = ", did.horizon, ")")
+    return print(
+        io, "DynamicInfluenceDiagram(", length(current_variables(did)),
+        " variables/slice, ", nparts(syntax(did.transition), :Decision),
+        " decision", nparts(syntax(did.transition), :Decision) == 1 ? "" : "s",
+        "/slice, discount = ", did.discount, ", horizon = ", did.horizon, ")"
+    )
 end
 
 # Semantic binding helpers on a DynamicInfluenceDiagram
 #######################################################
 
-function _with_did_slices(did::DynamicInfluenceDiagram, ini::InfluenceDiagramModel,
-                          tr::InfluenceDiagramModel)
-    return DynamicInfluenceDiagram(ini, tr, did.discount, did.horizon, did.no_forgetting,
-                                   copy(did.terminal_utilities), copy(did.terminal_scopes))
+function _with_did_slices(
+        did::DynamicInfluenceDiagram, ini::InfluenceDiagramModel,
+        tr::InfluenceDiagramModel
+    )
+    return DynamicInfluenceDiagram(
+        ini, tr, did.discount, did.horizon, did.no_forgetting,
+        copy(did.terminal_utilities), copy(did.terminal_scopes)
+    )
 end
 
-function bind_cpt(did::DynamicInfluenceDiagram, b; slice::Symbol=:transition, kw...)
+function bind_cpt(did::DynamicInfluenceDiagram, b; slice::Symbol = :transition, kw...)
     if slice === :initial
         return _with_did_slices(did, bind_cpt(did.initial, b; kw...), did.transition)
     elseif slice === :transition
         return _with_did_slices(did, did.initial, bind_cpt(did.transition, b; kw...))
     elseif slice === :both
-        return _with_did_slices(did, bind_cpt(did.initial, b; kw...),
-                                bind_cpt(did.transition, b; kw...))
+        return _with_did_slices(
+            did, bind_cpt(did.initial, b; kw...),
+            bind_cpt(did.transition, b; kw...)
+        )
     end
     throw(ArgumentError("slice must be :initial, :transition, or :both, got :$slice"))
 end
 
-function bind_kernel(did::DynamicInfluenceDiagram, b; slice::Symbol=:transition, kw...)
+function bind_kernel(did::DynamicInfluenceDiagram, b; slice::Symbol = :transition, kw...)
     if slice === :initial
         return _with_did_slices(did, bind_kernel(did.initial, b; kw...), did.transition)
     elseif slice === :transition
         return _with_did_slices(did, did.initial, bind_kernel(did.transition, b; kw...))
     elseif slice === :both
-        return _with_did_slices(did, bind_kernel(did.initial, b; kw...),
-                                bind_kernel(did.transition, b; kw...))
+        return _with_did_slices(
+            did, bind_kernel(did.initial, b; kw...),
+            bind_kernel(did.transition, b; kw...)
+        )
     end
     throw(ArgumentError("slice must be :initial, :transition, or :both, got :$slice"))
 end
 
-function bind_utility(did::DynamicInfluenceDiagram, b; slice::Symbol=:both)
+function bind_utility(did::DynamicInfluenceDiagram, b; slice::Symbol = :both)
     if slice === :initial
         return _with_did_slices(did, bind_utility(did.initial, b), did.transition)
     elseif slice === :transition
         return _with_did_slices(did, did.initial, bind_utility(did.transition, b))
     elseif slice === :both
-        return _with_did_slices(did, bind_utility(did.initial, b),
-                                bind_utility(did.transition, b))
+        return _with_did_slices(
+            did, bind_utility(did.initial, b),
+            bind_utility(did.transition, b)
+        )
     end
     throw(ArgumentError("slice must be :initial, :transition, or :both, got :$slice"))
 end
@@ -219,8 +249,8 @@ function validation_errors(did::DynamicInfluenceDiagram)
     errs = Exception[]
     ini = syntax(did.initial)
     tr = syntax(did.transition)
-    append!(errs, validation_errors(ini; closed=true, unique_names=true))
-    append!(errs, validation_errors(tr; closed=false, unique_names=true))
+    append!(errs, validation_errors(ini; closed = true, unique_names = true))
+    append!(errs, validation_errors(tr; closed = false, unique_names = true))
     isempty(errs) || return errs
 
     cur = Set(current_variables(did))
@@ -228,34 +258,58 @@ function validation_errors(did::DynamicInfluenceDiagram)
         base, k = lag_of(x)
         if k == 0
             if !is_decision(tr, x) && !has_mechanism(tr, x)
-                push!(errs,
-                      DynamicTemplateError(:missing_mechanism, x,
-                                           "current chance variable of the transition has no mechanism"))
+                push!(
+                    errs,
+                    DynamicTemplateError(
+                        :missing_mechanism, x,
+                        "current chance variable of the transition has no mechanism"
+                    )
+                )
             end
             continue
         end
         has_mechanism(tr, x) &&
-            push!(errs,
-                  DynamicTemplateError(:lagged_mechanism, x,
-                                       "lagged variable must not have a mechanism"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :lagged_mechanism, x,
+                "lagged variable must not have a mechanism"
+            )
+        )
         is_decision(tr, x) &&
-            push!(errs,
-                  DynamicTemplateError(:lagged_decision, x,
-                                       "lagged variable must not be a decision"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :lagged_decision, x,
+                "lagged variable must not be a decision"
+            )
+        )
         if !(base in cur)
-            push!(errs,
-                  DynamicTemplateError(:unknown_base, x,
-                                       "its base :$base is not a current variable of the transition"))
+            push!(
+                errs,
+                DynamicTemplateError(
+                    :unknown_base, x,
+                    "its base :$base is not a current variable of the transition"
+                )
+            )
             continue
         end
         k == 1 ||
-            push!(errs,
-                  DynamicTemplateError(:lag, x,
-                                       "2-slice DynamicInfluenceDiagram supports lag 1 only, got lag $k"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :lag, x,
+                "2-slice DynamicInfluenceDiagram supports lag 1 only, got lag $k"
+            )
+        )
         states(tr, x) == states(tr, base) ||
-            push!(errs,
-                  DynamicTemplateError(:states, x,
-                                       "states differ from those of :$base in the transition"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :states, x,
+                "states differ from those of :$base in the transition"
+            )
+        )
     end
 
     expected = sort!(collect(cur))
@@ -264,27 +318,39 @@ function validation_errors(did::DynamicInfluenceDiagram)
         missing_ = setdiff(expected, actual)
         extra = setdiff(actual, expected)
         offender = isempty(missing_) ? first(extra) : first(missing_)
-        push!(errs,
-              DynamicTemplateError(:initial_variables, offender,
-                                   "initial diagram must have the exact current variables of the transition; missing $(missing_), unexpected $(extra)"))
+        push!(
+            errs,
+            DynamicTemplateError(
+                :initial_variables, offender,
+                "initial diagram must have the exact current variables of the transition; missing $(missing_), unexpected $(extra)"
+            )
+        )
         return errs
     end
     for x in actual
         states(ini, x) == states(tr, x) ||
-            push!(errs,
-                  DynamicTemplateError(:states, x,
-                                       "states in the initial diagram differ from those of :$x in the transition"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :states, x,
+                "states in the initial diagram differ from those of :$x in the transition"
+            )
+        )
     end
     return errs
 end
 
-function validate(did::DynamicInfluenceDiagram; semantics::Bool=false,
-                  atol::Real=BayesianNetworks.DEFAULT_ATOL)
+function validate(
+        did::DynamicInfluenceDiagram; semantics::Bool = false,
+        atol::Real = BayesianNetworks.DEFAULT_ATOL
+    )
     errs = validation_errors(did)
     isempty(errs) || throw(first(errs))
-    validate(did.initial; closed=true, unique_names=true, semantics=semantics, atol=atol)
-    validate(did.transition; closed=false, unique_names=true, semantics=semantics,
-             atol=atol)
+    validate(did.initial; closed = true, unique_names = true, semantics = semantics, atol = atol)
+    validate(
+        did.transition; closed = false, unique_names = true, semantics = semantics,
+        atol = atol
+    )
     return nothing
 end
 
@@ -302,16 +368,26 @@ function _did_unrolled_mech_name(mname::Symbol, target_var::Symbol, t::Integer)
 end
 
 function _did_rename_kernel(k::FiniteKernel, t::Integer)
-    dom = FiniteSpace(FiniteAxis[FiniteAxis(_did_unrolled_var(a.name, t), a.labels)
-                                 for a in factors(k.dom)])
-    codom = FiniteSpace(FiniteAxis[FiniteAxis(_did_unrolled_var(a.name, t), a.labels)
-                                   for a in factors(k.codom)])
-    return FiniteKernel(dom, codom, k.table; check=false)
+    dom = FiniteSpace(
+        FiniteAxis[
+            FiniteAxis(_did_unrolled_var(a.name, t), a.labels)
+                for a in factors(k.dom)
+        ]
+    )
+    codom = FiniteSpace(
+        FiniteAxis[
+            FiniteAxis(_did_unrolled_var(a.name, t), a.labels)
+                for a in factors(k.codom)
+        ]
+    )
+    return FiniteKernel(dom, codom, k.table; check = false)
 end
 
 function _did_discount_utility(u::TabularUtility, t::Integer, gamma_pow::Float64)
-    renamed_axes = FiniteAxis[FiniteAxis(_did_unrolled_var(a.name, t), a.labels)
-                              for a in u.scope]
+    renamed_axes = FiniteAxis[
+        FiniteAxis(_did_unrolled_var(a.name, t), a.labels)
+            for a in u.scope
+    ]
     return TabularUtility(renamed_axes, gamma_pow .* u.table)
 end
 
@@ -321,17 +397,19 @@ function _did_discount_utility(u::FunctionUtility, t::Integer, gamma_pow::Float6
     return FunctionUtility(sc, (args...) -> gamma_pow * f(args...))
 end
 
-function _add_did_slice!(out::InfluenceDiagram,
-                         ks::Dict{KernelRef,FiniteKernel},
-                         us::Dict{Symbol,AbstractUtility},
-                         tm::InfluenceDiagramModel,
-                         t::Integer,
-                         gamma_pow::Float64)
+function _add_did_slice!(
+        out::InfluenceDiagram,
+        ks::Dict{KernelRef, FiniteKernel},
+        us::Dict{Symbol, AbstractUtility},
+        tm::InfluenceDiagramModel,
+        t::Integer,
+        gamma_pow::Float64
+    )
     syn = syntax(tm)
     for v in variables(syn)
         uname = _did_unrolled_var(variable_name(syn, v), t)
         has_variable(out, uname) && continue
-        add_variable!(out, uname; states=states(syn, v), space_ref=space_ref(syn, v))
+        add_variable!(out, uname; states = states(syn, v), space_ref = space_ref(syn, v))
     end
 
     for mech in mechanisms(syn)
@@ -350,7 +428,7 @@ function _add_did_slice!(out::InfluenceDiagram,
         else
             NoRef()
         end
-        add_mechanism!(out, tx; inputs=ins, name=mname, kernel_ref=new_ref)
+        add_mechanism!(out, tx; inputs = ins, name = mname, kernel_ref = new_ref)
         if has_k
             ks[new_ref] = _did_rename_kernel(kernels(tm)[old_ref], t)
         end
@@ -360,16 +438,24 @@ function _add_did_slice!(out::InfluenceDiagram,
     for d in decision_order(syn)
         dname = variable_at(decision_name(syn, d), t)
         av = _did_unrolled_var(variable_name(syn, decision_variable(syn, d)), t)
-        info = Symbol[_did_unrolled_var(variable_name(syn, iv), t)
-                      for iv in decision_information(syn, d)]
-        add_decision!(out, av; information=info, name=dname)
+        info = Symbol[
+            _did_unrolled_var(variable_name(syn, iv), t)
+                for iv in decision_information(syn, d)
+        ]
+        add_decision!(out, av; information = info, name = dname)
         push!(slice_ds, dname)
     end
     for (e, l) in precedences(syn)
-        add_precedence!(out,
-                        variable_at(decision_name(syn, e), t) => variable_at(decision_name(syn,
-                                                                                           l),
-                                                                             t))
+        add_precedence!(
+            out,
+            variable_at(decision_name(syn, e), t) => variable_at(
+                decision_name(
+                    syn,
+                    l
+                ),
+                t
+            )
+        )
     end
 
     for u in utilities(syn)
@@ -378,7 +464,7 @@ function _add_did_slice!(out::InfluenceDiagram,
         sc = Symbol[_did_unrolled_var(v, t) for v in utility_scope_names(syn, u)]
         has_u = haskey(bound_utilities(tm), orig_uname)
         new_ref = has_u ? NamedRef(string(uname)) : utility_ref(syn, u)
-        add_utility!(out, uname; scope=sc, utility_ref=new_ref)
+        add_utility!(out, uname; scope = sc, utility_ref = new_ref)
         if has_u
             us[uname] = _did_discount_utility(bound_utilities(tm)[orig_uname], t, gamma_pow)
         end
@@ -401,15 +487,17 @@ The returned model wraps a valid standard [`InfluenceDiagram`](@ref) (`syntax(um
 can be validated with [`validate`](@ref) and solved directly by [`optimize`](@ref).
 Throws `HorizonError` if `horizon < 1`.
 """
-function unroll(did::DynamicInfluenceDiagram, H::Integer=did.horizon;
-                no_forgetting::Bool=did.no_forgetting)
+function unroll(
+        did::DynamicInfluenceDiagram, H::Integer = did.horizon;
+        no_forgetting::Bool = did.no_forgetting
+    )
     H_int = Int(H)
     H_int >= 1 || throw(HorizonError(H_int, 1, 1))
     validate(did)
 
     out = InfluenceDiagram()
-    ks = Dict{KernelRef,FiniteKernel}()
-    us = Dict{Symbol,AbstractUtility}()
+    ks = Dict{KernelRef, FiniteKernel}()
+    us = Dict{Symbol, AbstractUtility}()
 
     prev_ds = _add_did_slice!(out, ks, us, did.initial, 1, 1.0)
     for t in 2:H_int
@@ -428,7 +516,7 @@ function unroll(did::DynamicInfluenceDiagram, H::Integer=did.horizon;
             u_obj = did.terminal_utilities[tname]
             sc = Symbol[variable_at(v, H_int) for v in did.terminal_scopes[tname]]
             uname = haskey(us, tname) ? variable_at(tname, H_int) : tname
-            add_utility!(out, uname; scope=sc, utility_ref=NamedRef(string(uname)))
+            add_utility!(out, uname; scope = sc, utility_ref = NamedRef(string(uname)))
             us[uname] = _did_discount_utility(u_obj, H_int, term_pow)
         end
     end
@@ -437,11 +525,15 @@ function unroll(did::DynamicInfluenceDiagram, H::Integer=did.horizon;
         out = with_no_forgetting(out)
     end
 
-    ex = Dict{Symbol,Any}(UNROLLED_EXTRA => Dict{Symbol,Any}(:horizon => H_int,
-                                                             :discount => did.discount,
-                                                             :variables => current_variables(did),
-                                                             :no_forgetting => no_forgetting))
-    return InfluenceDiagramModel(out; kernels=ks, utilities=us, extras=ex)
+    ex = Dict{Symbol, Any}(
+        UNROLLED_EXTRA => Dict{Symbol, Any}(
+            :horizon => H_int,
+            :discount => did.discount,
+            :variables => current_variables(did),
+            :no_forgetting => no_forgetting
+        )
+    )
+    return InfluenceDiagramModel(out; kernels = ks, utilities = us, extras = ex)
 end
 
 """
@@ -460,14 +552,16 @@ time-indexed decision (`:Action_1`, `:Action_2`, ..., `:Action_H`), whose
 `expected_utility` is the maximal discounted expected utility, and whose `diagnostics`
 additionally records `horizon` and `discount`.
 """
-function solve_dynamic(did::DynamicInfluenceDiagram, H::Integer=did.horizon;
-                       backend::DecisionBackend=DecisionVariableElimination(),
-                       no_forgetting::Bool=did.no_forgetting,
-                       atol::Real=BayesianNetworks.DEFAULT_ATOL,
-                       kwargs...)
-    um = unroll(did, H; no_forgetting=no_forgetting)
-    sol = optimize(um, backend; atol=atol, kwargs...)
-    diag = merge(sol.diagnostics, (; horizon=Int(H), discount=did.discount))
+function solve_dynamic(
+        did::DynamicInfluenceDiagram, H::Integer = did.horizon;
+        backend::DecisionBackend = DecisionVariableElimination(),
+        no_forgetting::Bool = did.no_forgetting,
+        atol::Real = BayesianNetworks.DEFAULT_ATOL,
+        kwargs...
+    )
+    um = unroll(did, H; no_forgetting = no_forgetting)
+    sol = optimize(um, backend; atol = atol, kwargs...)
+    diag = merge(sol.diagnostics, (; horizon = Int(H), discount = did.discount))
     return DecisionSolution(sol.expected_utility, sol.strategy, diag)
 end
 
@@ -489,8 +583,10 @@ A canonical ecological sequential harvest-management [`DynamicInfluenceDiagram`]
   `30` at `:high`) against standing-stock conservation value (`0` at `:low`, `5` at `:high`),
   discounted by `discount` per stage.
 """
-function sequential_harvest_did(; discount::Real=0.9, horizon::Integer=3,
-                                monitoring::Bool=false)
+function sequential_harvest_did(;
+        discount::Real = 0.9, horizon::Integer = 3,
+        monitoring::Bool = false
+    )
     # Transition CPT P(Stock_t | Stock_{t-1}, Harvest_{t-1})
     trans = zeros(2, 2, 2)
     trans[1, 1, :] = [0.35, 0.65]  # low, conserve -> recovers with 0.65
@@ -502,47 +598,63 @@ function sequential_harvest_did(; discount::Real=0.9, horizon::Integer=3,
     yield_tbl = [0.0 12.0; 5.0 30.0]
 
     if !monitoring
-        ini_id = influence_diagram(:Stock => [:low, :high],
-                                   :Harvest => [:conserve, :harvest];
-                                   decisions=[:Harvest => :Stock],
-                                   utilities=[:Yield => (:Stock, :Harvest)])
-        tr_id = influence_diagram(:Stock => [:low, :high],
-                                  :Harvest => [:conserve, :harvest],
-                                  lagged(:Stock, 1) => [:low, :high],
-                                  lagged(:Harvest, 1) => [:conserve, :harvest];
-                                  mechanisms=[:Stock => (lagged(:Stock, 1),
-                                                         lagged(:Harvest, 1))],
-                                  decisions=[:Harvest => :Stock],
-                                  utilities=[:Yield => (:Stock, :Harvest)],
-                                  closed=false)
-        did = DynamicInfluenceDiagram(ini_id, tr_id; discount=discount, horizon=horizon)
-        did = bind_cpt(did, :Stock => [0.4, 0.6]; slice=:initial)
-        did = bind_cpt(did, :Stock => trans; slice=:transition)
-        return bind_utility(did, :Yield => yield_tbl; slice=:both)
+        ini_id = influence_diagram(
+            :Stock => [:low, :high],
+            :Harvest => [:conserve, :harvest];
+            decisions = [:Harvest => :Stock],
+            utilities = [:Yield => (:Stock, :Harvest)]
+        )
+        tr_id = influence_diagram(
+            :Stock => [:low, :high],
+            :Harvest => [:conserve, :harvest],
+            lagged(:Stock, 1) => [:low, :high],
+            lagged(:Harvest, 1) => [:conserve, :harvest];
+            mechanisms = [
+                :Stock => (
+                    lagged(:Stock, 1),
+                    lagged(:Harvest, 1),
+                ),
+            ],
+            decisions = [:Harvest => :Stock],
+            utilities = [:Yield => (:Stock, :Harvest)],
+            closed = false
+        )
+        did = DynamicInfluenceDiagram(ini_id, tr_id; discount = discount, horizon = horizon)
+        did = bind_cpt(did, :Stock => [0.4, 0.6]; slice = :initial)
+        did = bind_cpt(did, :Stock => trans; slice = :transition)
+        return bind_utility(did, :Yield => yield_tbl; slice = :both)
     else
         # Noisy ecological survey: P(Survey | Stock)
-        survey_cpt = [0.85 0.15; 0.20 0.80]
-        ini_id = influence_diagram(:Stock => [:low, :high],
-                                   :Survey => [:poor, :good],
-                                   :Harvest => [:conserve, :harvest];
-                                   mechanisms=[:Survey => :Stock],
-                                   decisions=[:Harvest => :Survey],
-                                   utilities=[:Yield => (:Stock, :Harvest)])
-        tr_id = influence_diagram(:Stock => [:low, :high],
-                                  :Survey => [:poor, :good],
-                                  :Harvest => [:conserve, :harvest],
-                                  lagged(:Stock, 1) => [:low, :high],
-                                  lagged(:Survey, 1) => [:poor, :good],
-                                  lagged(:Harvest, 1) => [:conserve, :harvest];
-                                  mechanisms=[:Stock => (lagged(:Stock, 1),
-                                                         lagged(:Harvest, 1)),
-                                              :Survey => :Stock],
-                                  decisions=[:Harvest => :Survey],
-                                  utilities=[:Yield => (:Stock, :Harvest)],
-                                  closed=false)
-        did = DynamicInfluenceDiagram(ini_id, tr_id; discount=discount, horizon=horizon)
-        did = bind_cpt(did, [:Stock => [0.4, 0.6], :Survey => survey_cpt]; slice=:initial)
-        did = bind_cpt(did, [:Stock => trans, :Survey => survey_cpt]; slice=:transition)
-        return bind_utility(did, :Yield => yield_tbl; slice=:both)
+        survey_cpt = [0.85 0.15; 0.2 0.8]
+        ini_id = influence_diagram(
+            :Stock => [:low, :high],
+            :Survey => [:poor, :good],
+            :Harvest => [:conserve, :harvest];
+            mechanisms = [:Survey => :Stock],
+            decisions = [:Harvest => :Survey],
+            utilities = [:Yield => (:Stock, :Harvest)]
+        )
+        tr_id = influence_diagram(
+            :Stock => [:low, :high],
+            :Survey => [:poor, :good],
+            :Harvest => [:conserve, :harvest],
+            lagged(:Stock, 1) => [:low, :high],
+            lagged(:Survey, 1) => [:poor, :good],
+            lagged(:Harvest, 1) => [:conserve, :harvest];
+            mechanisms = [
+                :Stock => (
+                    lagged(:Stock, 1),
+                    lagged(:Harvest, 1),
+                ),
+                :Survey => :Stock,
+            ],
+            decisions = [:Harvest => :Survey],
+            utilities = [:Yield => (:Stock, :Harvest)],
+            closed = false
+        )
+        did = DynamicInfluenceDiagram(ini_id, tr_id; discount = discount, horizon = horizon)
+        did = bind_cpt(did, [:Stock => [0.4, 0.6], :Survey => survey_cpt]; slice = :initial)
+        did = bind_cpt(did, [:Stock => trans, :Survey => survey_cpt]; slice = :transition)
+        return bind_utility(did, :Yield => yield_tbl; slice = :both)
     end
 end

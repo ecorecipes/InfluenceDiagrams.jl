@@ -11,12 +11,12 @@
         g = read_influence_diagram(fixture_path("dne/grazing_reference_id.dne"))
         @test g ≈ reference_grazing_model()
         @test information_names(syntax(g), :GrazingManagement) ==
-              [:ClimateForecast, :CurrentVegetation]
+            [:ClimateForecast, :CurrentVegetation]
         gx = read_influence_diagram(fixture_path("xdsl/grazing_reference_id.xdsl"))
         @test gx ≈ reference_grazing_model()
         @test length(extras(gx)[:mau]) == 1
         @test optimize(g).expected_utility ≈
-              optimize(reference_grazing_model()).expected_utility
+            optimize(reference_grazing_model()).expected_utility
     end
 
     @testset "NetworkIR" begin
@@ -34,15 +34,21 @@
         vd = BayesianNetworkFormats.variable(ir, :Umbrella)
         @test vd.parents == [:Forecast] && vd.table === nothing
         @test BayesianNetworkFormats.variable(ir, :Forecast).table ==
-              [0.7 0.2 0.1; 0.15 0.25 0.6]
+            [0.7 0.2 0.1; 0.15 0.25 0.6]
         @test InfluenceDiagramModel(ir) ≈ m
         # unbound tables become nothing
         ir0 = NetworkIR(InfluenceDiagramModel(umbrella_diagram()))
         @test all(v.table === nothing for v in ir0.variables)
         # MAU weights must be one
-        bad = BayesianNetworkFormats.NetworkIR("x", ir.variables;
-                                               mau=[BayesianNetworkFormats.MAUNode(:M, [:U],
-                                                                                   [0.5])])
+        bad = BayesianNetworkFormats.NetworkIR(
+            "x", ir.variables;
+            mau = [
+                BayesianNetworkFormats.MAUNode(
+                    :M, [:U],
+                    [0.5]
+                ),
+            ]
+        )
         @test_throws UnsupportedAggregationError InfluenceDiagramModel(bad)
     end
 

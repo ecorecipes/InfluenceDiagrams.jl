@@ -27,8 +27,10 @@
         @test w.ψ == u   # ψ broadcast: 0 + u
         # ψ addition broadcasts over the union scope
         u2 = Factor([A], [100.0, 200.0])
-        z = combine(Valuation(BayesianNetworkInference.unit_factor(), u),
-                    Valuation(BayesianNetworkInference.unit_factor(), u2))
+        z = combine(
+            Valuation(BayesianNetworkInference.unit_factor(), u),
+            Valuation(BayesianNetworkInference.unit_factor(), u2)
+        )
         @test Set(z.ψ.vars) == Set([:A, :B, :D])
         t = BayesianNetworkInference.reorder(z.ψ, [:A, :B, :D]).table
         @test t[1, 2, 1] == 10.0 + 100.0
@@ -37,8 +39,10 @@
     end
 
     @testset "sum_out" begin
-        v = combine(Valuation(pa), Valuation(pb),
-                    Valuation(BayesianNetworkInference.unit_factor(), u))
+        v = combine(
+            Valuation(pa), Valuation(pb),
+            Valuation(BayesianNetworkInference.unit_factor(), u)
+        )
         s = sum_out(v, :B)
         @test !(:B in scope(s))
         # φ' = P(A); ψ' = E[u | A, D]
@@ -52,25 +56,31 @@
         @test sum_out(s, :Z) == s
         # 0/0 := 0
         zero_pa = Valuation(Factor([A], [0.0, 1.0]))
-        s2 = sum_out(combine(zero_pa, Valuation(pb),
-                             Valuation(BayesianNetworkInference.unit_factor(), u)),
-                     :B)
+        s2 = sum_out(
+            combine(
+                zero_pa, Valuation(pb),
+                Valuation(BayesianNetworkInference.unit_factor(), u)
+            ),
+            :B
+        )
         @test all(isfinite, s2.ψ.table)
         # a ψ variable absent from φ: ψ' = mean over the variable
         s3 = sum_out(Valuation(BayesianNetworkInference.unit_factor(), u), :B)
-        @test s3.ψ.table ≈ vec(sum(u.table; dims=1)) ./ 2
+        @test s3.ψ.table ≈ vec(sum(u.table; dims = 1)) ./ 2
         @test s3.φ.table[] == 2.0
     end
 
     @testset "max_out" begin
-        v = combine(Valuation(pa), Valuation(pb),
-                    Valuation(BayesianNetworkInference.unit_factor(), u))
+        v = combine(
+            Valuation(pa), Valuation(pb),
+            Valuation(BayesianNetworkInference.unit_factor(), u)
+        )
         s = sum_out(v, :B)
         r, policy, pscope = max_out(s, :D)
         @test pscope == [:A]
         @test !(:D in scope(r))
         ψ = BayesianNetworkInference.reorder(s.ψ, [:A, :D]).table
-        @test r.ψ.table ≈ vec(maximum(ψ; dims=2))
+        @test r.ψ.table ≈ vec(maximum(ψ; dims = 2))
         @test policy == [ψ[a, 1] >= ψ[a, 2] ? :d0 : :d1 for a in 1:2]
         # the probability potential is not constant in D: irregular
         bad = Valuation(Factor([D], [0.3, 0.7]), u)

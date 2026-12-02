@@ -16,12 +16,14 @@ The umbrella problem, structure only: chance `Weather` (sunny, rainy) and `Forec
 (take, leave) informed by `Forecast`; utility `U` over `(Weather, Umbrella)`.
 """
 function umbrella_diagram()
-    return influence_diagram(:Weather => [:sunny, :rainy],
-                             :Forecast => [:sunny, :cloudy, :rainy],
-                             :Umbrella => [:take, :leave];
-                             mechanisms=[:Forecast => :Weather],
-                             decisions=[:Umbrella => :Forecast],
-                             utilities=[:U => (:Weather, :Umbrella)])
+    return influence_diagram(
+        :Weather => [:sunny, :rainy],
+        :Forecast => [:sunny, :cloudy, :rainy],
+        :Umbrella => [:take, :leave];
+        mechanisms = [:Forecast => :Weather],
+        decisions = [:Umbrella => :Forecast],
+        utilities = [:U => (:Weather, :Umbrella)]
+    )
 end
 
 """
@@ -58,28 +60,40 @@ The management decision acts on the vegetation through an uncertain implementati
 (`GrazingPressure`), as SPEC §42 recommends.
 """
 function reference_grazing_diagram()
-    return influence_diagram(:Climate => [:dry, :normal, :wet],
-                             :ClimateForecast => [:dry, :normal, :wet],
-                             :SoilMoisture => [:low, :medium, :high],
-                             :CurrentVegetation => [:sparse, :moderate, :dense],
-                             :GrazingManagement => [:exclude, :reduce, :maintain],
-                             :GrazingPressure => [:low, :high],
-                             :Vegetation => [:sparse, :moderate, :dense],
-                             :HabitatQuality => [:poor, :good],
-                             :Occupancy => [:absent, :present],
-                             :Biodiversity => [:low, :high];
-                             mechanisms=[:ClimateForecast => :Climate,
-                                         :SoilMoisture => :Climate,
-                                         :GrazingPressure => :GrazingManagement,
-                                         :Vegetation => (:SoilMoisture, :GrazingPressure,
-                                                         :CurrentVegetation),
-                                         :HabitatQuality => :Vegetation,
-                                         :Occupancy => :HabitatQuality,
-                                         :Biodiversity => :Occupancy],
-                             decisions=[:GrazingManagement => (:ClimateForecast,
-                                                               :CurrentVegetation)],
-                             utilities=[:ConservationBenefit => :Biodiversity,
-                                        :ManagementCost => :GrazingManagement])
+    return influence_diagram(
+        :Climate => [:dry, :normal, :wet],
+        :ClimateForecast => [:dry, :normal, :wet],
+        :SoilMoisture => [:low, :medium, :high],
+        :CurrentVegetation => [:sparse, :moderate, :dense],
+        :GrazingManagement => [:exclude, :reduce, :maintain],
+        :GrazingPressure => [:low, :high],
+        :Vegetation => [:sparse, :moderate, :dense],
+        :HabitatQuality => [:poor, :good],
+        :Occupancy => [:absent, :present],
+        :Biodiversity => [:low, :high];
+        mechanisms = [
+            :ClimateForecast => :Climate,
+            :SoilMoisture => :Climate,
+            :GrazingPressure => :GrazingManagement,
+            :Vegetation => (
+                :SoilMoisture, :GrazingPressure,
+                :CurrentVegetation,
+            ),
+            :HabitatQuality => :Vegetation,
+            :Occupancy => :HabitatQuality,
+            :Biodiversity => :Occupancy,
+        ],
+        decisions = [
+            :GrazingManagement => (
+                :ClimateForecast,
+                :CurrentVegetation,
+            ),
+        ],
+        utilities = [
+            :ConservationBenefit => :Biodiversity,
+            :ManagementCost => :GrazingManagement,
+        ]
+    )
 end
 
 """
@@ -123,19 +137,27 @@ function reference_grazing_model()
     veg[3, 2, 1, :] = [0.5, 0.35, 0.15]
     veg[3, 2, 2, :] = [0.3, 0.4, 0.3]
     veg[3, 2, 3, :] = [0.15, 0.35, 0.5]
-    m = bind_cpt(m,
-                 [:Climate => [0.3, 0.5, 0.2],
-                  :ClimateForecast => [0.7 0.2 0.1; 0.15 0.7 0.15; 0.1 0.2 0.7],
-                  :SoilMoisture => [0.7 0.25 0.05; 0.3 0.5 0.2; 0.05 0.3 0.65],
-                  :CurrentVegetation => [0.3, 0.4, 0.3],
-                  :GrazingPressure => [0.95 0.05; 0.6 0.4; 0.15 0.85],
-                  :Vegetation => veg,
-                  :HabitatQuality => [0.85 0.15; 0.4 0.6; 0.15 0.85],
-                  :Occupancy => [0.8 0.2; 0.25 0.75],
-                  :Biodiversity => [0.9 0.1; 0.3 0.7]])
-    return bind_utility(m,
-                        [:ConservationBenefit => [0.0, 100.0],
-                         :ManagementCost => [-40.0, -15.0, 0.0]])
+    m = bind_cpt(
+        m,
+        [
+            :Climate => [0.3, 0.5, 0.2],
+            :ClimateForecast => [0.7 0.2 0.1; 0.15 0.7 0.15; 0.1 0.2 0.7],
+            :SoilMoisture => [0.7 0.25 0.05; 0.3 0.5 0.2; 0.05 0.3 0.65],
+            :CurrentVegetation => [0.3, 0.4, 0.3],
+            :GrazingPressure => [0.95 0.05; 0.6 0.4; 0.15 0.85],
+            :Vegetation => veg,
+            :HabitatQuality => [0.85 0.15; 0.4 0.6; 0.15 0.85],
+            :Occupancy => [0.8 0.2; 0.25 0.75],
+            :Biodiversity => [0.9 0.1; 0.3 0.7],
+        ]
+    )
+    return bind_utility(
+        m,
+        [
+            :ConservationBenefit => [0.0, 100.0],
+            :ManagementCost => [-40.0, -15.0, 0.0],
+        ]
+    )
 end
 
 """
@@ -147,11 +169,13 @@ depending on `(Oil, Test)`; decision `Drill` (drill, dont) informed by `(Test, R
 so the diagram has no-forgetting; utilities `Payoff(Oil, Drill)` and `TestCost(Test)`.
 """
 function two_stage_diagram()
-    return influence_diagram(:Oil => [:dry, :wet], :Test => [:test, :skip],
-                             :Result => [:pos, :neg, :none], :Drill => [:drill, :dont];
-                             mechanisms=[:Result => (:Oil, :Test)],
-                             decisions=[:Test => Symbol[], :Drill => (:Test, :Result)],
-                             utilities=[:Payoff => (:Oil, :Drill), :TestCost => :Test])
+    return influence_diagram(
+        :Oil => [:dry, :wet], :Test => [:test, :skip],
+        :Result => [:pos, :neg, :none], :Drill => [:drill, :dont];
+        mechanisms = [:Result => (:Oil, :Test)],
+        decisions = [:Test => Symbol[], :Drill => (:Test, :Result)],
+        utilities = [:Payoff => (:Oil, :Drill), :TestCost => :Test]
+    )
 end
 
 """
@@ -195,22 +219,30 @@ was made. The optimum is to test, buy a lemon with the guarantee and a peach wit
 an expected profit of 31; without the test the best is 28.
 """
 function used_car_buyer_model()
-    id = influence_diagram(:Car => [:lemon, :peach], :Test => [:no_test, :test],
-                           :Result => [:no_test, :lemon, :peach],
-                           :Purchase => [:without_guarantee, :with_guarantee, :none];
-                           mechanisms=[:Result => (:Car, :Test)],
-                           decisions=[:Test => (), :Purchase => :Result],
-                           utilities=[:Fee => :Test, :Profit => :Purchase,
-                                      :Repairs => (:Car, :Purchase)])
+    id = influence_diagram(
+        :Car => [:lemon, :peach], :Test => [:no_test, :test],
+        :Result => [:no_test, :lemon, :peach],
+        :Purchase => [:without_guarantee, :with_guarantee, :none];
+        mechanisms = [:Result => (:Car, :Test)],
+        decisions = [:Test => (), :Purchase => :Result],
+        utilities = [
+            :Fee => :Test, :Profit => :Purchase,
+            :Repairs => (:Car, :Purchase),
+        ]
+    )
     result = zeros(2, 2, 3)                    # (car, test) -> result
     result[1, 1, :] = [1, 0, 0]
     result[1, 2, :] = [0, 1, 0]
     result[2, 1, :] = [1, 0, 0]
     result[2, 2, :] = [0, 0, 1]
     m = bind_cpt(InfluenceDiagramModel(id), [:Car => [0.2, 0.8], :Result => result])
-    return bind_utility(m,
-                        [:Fee => [0.0, -25.0], :Profit => [100.0, 40.0, 0.0],
-                         :Repairs => [-200.0 0.0 0.0; -40.0 -20.0 0.0]])
+    return bind_utility(
+        m,
+        [
+            :Fee => [0.0, -25.0], :Profit => [100.0, 40.0, 0.0],
+            :Repairs => [-200.0 0.0 0.0; -40.0 -20.0 0.0],
+        ]
+    )
 end
 
 """
@@ -230,21 +262,29 @@ test says, and treat on a positive test in the second and third. The number of j
 states is `2^(3 months - 2)`, and the clusters of [`rooted_junction_tree`](@ref) stay at
 eight states whatever `months` is.
 """
-function pig_breeding_model(; months::Integer=4)
+function pig_breeding_model(; months::Integer = 4)
     months >= 2 || throw(ArgumentError("months must be at least 2, got $(months)"))
     health = [Symbol(:Health, k) for k in 1:months]
     tests = [Symbol(:Test, k) for k in 1:(months - 1)]
     treat = [Symbol(:Treat, k) for k in 1:(months - 1)]
     costs = [Symbol(:Cost, k) for k in 1:(months - 1)]
-    id = influence_diagram((h => [:ill, :healthy] for h in health)...,
-                           (t => [:positive, :negative] for t in tests)...,
-                           (d => [:treat, :pass] for d in treat)...;
-                           mechanisms=vcat([tests[k] => health[k] for k in 1:(months - 1)],
-                                           [health[k + 1] => (health[k], treat[k])
-                                            for k in 1:(months - 1)]),
-                           decisions=[treat[k] => tests[k] for k in 1:(months - 1)],
-                           utilities=vcat([costs[k] => treat[k] for k in 1:(months - 1)],
-                                          [:Sale => health[end]]))
+    id = influence_diagram(
+        (h => [:ill, :healthy] for h in health)...,
+        (t => [:positive, :negative] for t in tests)...,
+        (d => [:treat, :pass] for d in treat)...;
+        mechanisms = vcat(
+            [tests[k] => health[k] for k in 1:(months - 1)],
+            [
+                health[k + 1] => (health[k], treat[k])
+                    for k in 1:(months - 1)
+            ]
+        ),
+        decisions = [treat[k] => tests[k] for k in 1:(months - 1)],
+        utilities = vcat(
+            [costs[k] => treat[k] for k in 1:(months - 1)],
+            [:Sale => health[end]]
+        )
+    )
     next = zeros(2, 2, 2)                      # (health, treat) -> next health
     next[1, 1, :] = [0.5, 0.5]
     next[1, 2, :] = [0.9, 0.1]

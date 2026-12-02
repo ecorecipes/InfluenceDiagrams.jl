@@ -33,7 +33,7 @@
     @testset "the acset body is checked against the schema" begin
         base = json_influence_diagram(umbrella_diagram())
         function mutated(f!)
-            d = JSON3.read(base, Dict{String,Any})
+            d = JSON3.read(base, Dict{String, Any})
             f!(d["acset"])
             return JSON3.write(d)
         end
@@ -46,17 +46,31 @@
             end
             return error("the document was accepted")
         end
-        rejected = [(a -> delete!(a, "DecisionPrecedence"),
-                     ["InfluenceDiagram", "missing the table \"DecisionPrecedence\""]),
-                    (a -> (a["InformationInput"][1]["information_variable"] = 9),
-                     ["InformationInput row 1", "column \"information_variable\"", "1:3"]),
-                    (a -> delete!(a["Utility"][1], "utility_ref"),
-                     ["Utility row 1", "missing the column \"utility_ref\""]),
-                    (a -> (a["Decision"][1]["decision_name"] = 3),
-                     ["Decision row 1", "column \"decision_name\" must be a string"]),
-                    (a -> (a["InformationInput"][1]["information_position"] = 0),
-                     ["InformationInput row 1", "column \"information_position\"",
-                      "one-based"])]
+        rejected = [
+            (
+                a -> delete!(a, "DecisionPrecedence"),
+                ["InfluenceDiagram", "missing the table \"DecisionPrecedence\""],
+            ),
+            (
+                a -> (a["InformationInput"][1]["information_variable"] = 9),
+                ["InformationInput row 1", "column \"information_variable\"", "1:3"],
+            ),
+            (
+                a -> delete!(a["Utility"][1], "utility_ref"),
+                ["Utility row 1", "missing the column \"utility_ref\""],
+            ),
+            (
+                a -> (a["Decision"][1]["decision_name"] = 3),
+                ["Decision row 1", "column \"decision_name\" must be a string"],
+            ),
+            (
+                a -> (a["InformationInput"][1]["information_position"] = 0),
+                [
+                    "InformationInput row 1", "column \"information_position\"",
+                    "one-based",
+                ],
+            ),
+        ]
         for (f!, fragments) in rejected
             msg = message(mutated(f!))
             for fragment in fragments
@@ -65,24 +79,30 @@
         end
         # Read, then reported by `validate`: the action variable is also a mechanism target.
         both = parse_json_influence_diagram(mutated(a -> (a["Mechanism"][1]["target"] = a["Decision"][1]["decision_variable"])))
-        @test any(e -> e isa DecisionUniquenessError && e.reason == :has_mechanism,
-                  validation_errors(both))
+        @test any(
+            e -> e isa DecisionUniquenessError && e.reason == :has_mechanism,
+            validation_errors(both)
+        )
         # An `"_id"`, hom or position must be a JSON integer literal, though JSON3 reads
         # `1.0`, `1e0` and `1E0` as the `Int64` 1: the reader checks the spelling.
         function respelled(table, row, col, spelling)
-            d = JSON3.read(base, Dict{String,Any})
+            d = JSON3.read(base, Dict{String, Any})
             d["acset"][table][row][col] = "\0SPELLING\0"
             return replace(JSON3.write(d), "\"\\u0000SPELLING\\u0000\"" => spelling)
         end
         for (table, row, col) in
-            (("Decision", 1, "_id"), ("Decision", 1, "decision_variable"),
-             ("InformationInput", 1, "information_position"))
-            v = JSON3.read(base, Dict{String,Any})["acset"][table][row][col]
+            (
+                ("Decision", 1, "_id"), ("Decision", 1, "decision_variable"),
+                ("InformationInput", 1, "information_position"),
+            )
+            v = JSON3.read(base, Dict{String, Any})["acset"][table][row][col]
             @test parse_json_influence_diagram(respelled(table, row, col, string(v))) ==
-                  umbrella_diagram()
+                umbrella_diagram()
             for spelling in
-                (string(v, ".0"), string(v, "e0"), string(v, "E0"), "-1", "1.5",
-                 "99999999999999999999")
+                (
+                    string(v, ".0"), string(v, "e0"), string(v, "E0"), "-1", "1.5",
+                    "99999999999999999999",
+                )
                 msg = message(respelled(table, row, col, spelling))
                 @test occursin("$table row $row: column \"$col\"", msg)
                 @test occursin("integer literal", msg)
@@ -90,11 +110,13 @@
             end
         end
         # The influence-diagram columns come from `SchInfluenceDiagram`, as `idColumns`.
-        cols(ob) = [c => kind
-                    for (c, (kind, _)) in
-                        BayesianNetworks._json_columns(SchInfluenceDiagram, ob)]
+        cols(ob) = [
+            c => kind
+                for (c, (kind, _)) in
+                BayesianNetworks._json_columns(SchInfluenceDiagram, ob)
+        ]
         @test cols(:Decision) ==
-              [:_id => :id, :decision_variable => :hom, :decision_name => :label]
+            [:_id => :id, :decision_variable => :hom, :decision_name => :label]
         @test cols(:Utility) == [:_id => :id, :utility_name => :label, :utility_ref => :ref]
         @test cols(:DecisionPrecedence) == [:_id => :id, :earlier => :hom, :later => :hom]
         # What Julia writes is still read, a precedence row included.
@@ -107,12 +129,14 @@
         t = two_stage_diagram()
         add_precedence!(t, :Test => :Drill)
         # the same diagram built in another order
-        t2 = influence_diagram(:Drill => [:drill, :dont], :Result => [:pos, :neg, :none],
-                               :Test => [:test, :skip], :Oil => [:dry, :wet];
-                               mechanisms=[:Result => (:Oil, :Test)],
-                               decisions=[:Drill => (:Test, :Result), :Test => Symbol[]],
-                               utilities=[:TestCost => :Test, :Payoff => (:Oil, :Drill)],
-                               precedence=[:Test => :Drill])
+        t2 = influence_diagram(
+            :Drill => [:drill, :dont], :Result => [:pos, :neg, :none],
+            :Test => [:test, :skip], :Oil => [:dry, :wet];
+            mechanisms = [:Result => (:Oil, :Test)],
+            decisions = [:Drill => (:Test, :Result), :Test => Symbol[]],
+            utilities = [:TestCost => :Test, :Payoff => (:Oil, :Drill)],
+            precedence = [:Test => :Drill]
+        )
         @test t != t2
         @test canonicalize(t) == canonicalize(t2)
         @test is_isomorphic(t, t2)

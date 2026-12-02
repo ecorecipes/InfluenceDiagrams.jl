@@ -5,9 +5,9 @@ using BayesianNetworks: BayesianNetworks
 using BayesianNetworkFormats: BayesianNetworkFormats
 using BayesianNetworkInference: BayesianNetworkInference
 using BayesianNetworks: BayesNetError, MissingMechanismError, DuplicateGeneratorError,
-                        DanglingReferenceError, PositionError, DuplicateNameError,
-                        CyclicBayesNetError, UnknownStateError, UnknownVariableError,
-                        MissingKernelError, ImpossibleEvidenceError
+    DanglingReferenceError, PositionError, DuplicateNameError,
+    CyclicBayesNetError, UnknownStateError, UnknownVariableError,
+    MissingKernelError, ImpossibleEvidenceError
 
 # A random tiny influence diagram with no-forgetting: chance variables (2 or 3
 # states) and decisions (2 actions) are placed in a random total order; mechanisms and
@@ -15,10 +15,12 @@ using BayesianNetworks: BayesNetError, MissingMechanismError, DuplicateGenerator
 # decision observes everything an earlier one did plus the earlier action. Information
 # sets are kept small (`max_info_states` joint states) so that exhaustive search stays
 # cheap.
-function random_influence_diagram(rng::AbstractRNG; nchance=rand(rng, 2:4),
-                                  ndecision=rand(rng, 1:2), nutility=rand(rng, 1:2),
-                                  max_parents=2, max_scope=2, max_info_states=6,
-                                  max_actions=2, max_chance_states=3)
+function random_influence_diagram(
+        rng::AbstractRNG; nchance = rand(rng, 2:4),
+        ndecision = rand(rng, 1:2), nutility = rand(rng, 1:2),
+        max_parents = 2, max_scope = 2, max_info_states = 6,
+        max_actions = 2, max_chance_states = 3
+    )
     chance = [Symbol("C", i) for i in 1:nchance]
     dec = [Symbol("D", i) for i in 1:ndecision]
     order = shuffle(rng, vcat(chance, dec))
@@ -32,11 +34,13 @@ function random_influence_diagram(rng::AbstractRNG; nchance=rand(rng, 2:4),
     # decision, so raising them without also lowering `max_info_states` makes it
     # intractable. The DVE oracle comparison widens them deliberately, because with every
     # decision binary a permutation of the action axis is undetectable.
-    nst = Dict(v => (v in dec ? rand(rng, 2:max_actions) : rand(rng, 2:max_chance_states))
-               for v in order)
+    nst = Dict(
+        v => (v in dec ? rand(rng, 2:max_actions) : rand(rng, 2:max_chance_states))
+            for v in order
+    )
     vars = [v => [Symbol(v, "_", j) for j in 1:nst[v]] for v in order]
-    mechanisms = Pair{Symbol,Any}[]
-    decisions = Pair{Symbol,Any}[]
+    mechanisms = Pair{Symbol, Any}[]
+    decisions = Pair{Symbol, Any}[]
     previous_info = Symbol[]
     for (i, v) in enumerate(order)
         earlier = order[1:(i - 1)]
@@ -46,7 +50,7 @@ function random_influence_diagram(rng::AbstractRNG; nchance=rand(rng, 2:4),
             push!(mechanisms, v => ps)
         else
             info = copy(previous_info)
-            budget = prod(Int[nst[x] for x in info]; init=1)
+            budget = prod(Int[nst[x] for x in info]; init = 1)
             for x in shuffle(rng, setdiff(earlier, previous_info))
                 rand(rng) < 0.6 || continue
                 budget * nst[x] <= max_info_states || continue
@@ -57,13 +61,15 @@ function random_influence_diagram(rng::AbstractRNG; nchance=rand(rng, 2:4),
             previous_info = vcat(info, [v])
         end
     end
-    utilities = Pair{Symbol,Any}[]
+    utilities = Pair{Symbol, Any}[]
     for j in 1:nutility
         k = rand(rng, 1:min(max_scope, length(order)))
         push!(utilities, Symbol("U", j) => shuffle(rng, order)[1:k])
     end
-    return influence_diagram(vars...; mechanisms=mechanisms, decisions=decisions,
-                             utilities=utilities)
+    return influence_diagram(
+        vars...; mechanisms = mechanisms, decisions = decisions,
+        utilities = utilities
+    )
 end
 
 function random_influence_model(rng::AbstractRNG; kw...)
@@ -81,8 +87,10 @@ end
 
 # Whether two strategies choose the same action on every information state of every
 # decision that has positive probability under the first strategy.
-function agree_on_reachable(m::InfluenceDiagramModel, σ1::Strategy, σ2::Strategy;
-                            atol=1e-12)
+function agree_on_reachable(
+        m::InfluenceDiagramModel, σ1::Strategy, σ2::Strategy;
+        atol = 1.0e-12
+    )
     id = syntax(m)
     bn = instantiate(m, σ1)
     J = joint_table(bn)
