@@ -295,15 +295,14 @@ given one.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-Shachter1986" class="csl-entry">
+<div id="ref-Shachter1986" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations
-Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
+Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
 
 ```@raw html
 </div>

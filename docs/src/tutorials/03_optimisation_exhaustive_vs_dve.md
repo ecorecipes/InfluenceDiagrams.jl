@@ -12,8 +12,7 @@ Simon Frost
 
 ## Overview
 
-`optimize` solves $\sigma^* = \arg\max_\sigma EU(\sigma)$ (SPEC section
-32) with one of two backends:
+`optimize` solves $\sigma^* = \arg\max_\sigma EU(\sigma)$ (SPEC section 32) with one of two backends:
 
 - `ExhaustivePolicySearch` enumerates every deterministic strategy; it
   is the correctness oracle of SPEC section 55.6;
@@ -274,52 +273,44 @@ twice over to price an observation.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-JensenJensenDittmer1994" class="csl-entry">
+<div id="ref-JensenJensenDittmer1994" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Jensen, Frank, Finn V. Jensen, and Søren L. Dittmer. 1994. “From
-Influence Diagrams to Junction Trees.” *Proceedings of the Tenth
-Conference on Uncertainty in Artificial Intelligence (UAI 1994)*,
-367–73.
+Jensen, Frank, Finn V. Jensen, and Søren L. Dittmer. 1994. “From Influence Diagrams to Junction Trees.” *Proceedings of the Tenth Conference on Uncertainty in Artificial Intelligence (UAI 1994)*, 367–73.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-LauritzenNilsson2001" class="csl-entry">
+<div id="ref-LauritzenNilsson2001" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Lauritzen, Steffen L., and Dennis Nilsson. 2001. “Representing and
-Solving Decision Problems with Limited Information.” *Management
-Science* 47 (9): 1235–51. <https://doi.org/10.1287/mnsc.47.9.1235.9779>.
+Lauritzen, Steffen L., and Dennis Nilsson. 2001. “Representing and Solving Decision Problems with Limited Information.” *Management Science* 47 (9): 1235–51. <https://doi.org/10.1287/mnsc.47.9.1235.9779>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Shachter1986" class="csl-entry">
+<div id="ref-Shachter1986" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations
-Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
+Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-TatmanShachter1990" class="csl-entry">
+<div id="ref-TatmanShachter1990" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Tatman, Joseph A., and Ross D. Shachter. 1990. “Dynamic Programming and
-Influence Diagrams.” *IEEE Transactions on Systems, Man, and
-Cybernetics* 20 (2): 365–79. <https://doi.org/10.1109/21.52545>.
+Tatman, Joseph A., and Ross D. Shachter. 1990. “Dynamic Programming and Influence Diagrams.” *IEEE Transactions on Systems, Man, and Cybernetics* 20 (2): 365–79. <https://doi.org/10.1109/21.52545>.
 
 ```@raw html
 </div>

@@ -341,51 +341,44 @@ strategy is worth.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-BielzaGomezShenoy2011" class="csl-entry">
+<div id="ref-BielzaGomezShenoy2011" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Bielza, Concha, Manuel Gómez, and Prakash P. Shenoy. 2011. “A Review of
-Representation Issues and Modeling Challenges with Influence Diagrams.”
-*Omega* 39 (3): 227–41. <https://doi.org/10.1016/j.omega.2010.07.003>.
+Bielza, Concha, Manuel Gómez, and Prakash P. Shenoy. 2011. “A Review of Representation Issues and Modeling Challenges with Influence Diagrams.” *Omega* 39 (3): 227–41. <https://doi.org/10.1016/j.omega.2010.07.003>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-HowardMatheson2005" class="csl-entry">
+<div id="ref-HowardMatheson2005" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Howard, Ronald A., and James E. Matheson. 2005. “Influence Diagrams.”
-*Decision Analysis* 2 (3): 127–43.
-<https://doi.org/10.1287/deca.1050.0020>.
+Howard, Ronald A., and James E. Matheson. 2005. “Influence Diagrams.” *Decision Analysis* 2 (3): 127–43. <https://doi.org/10.1287/deca.1050.0020>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-LauritzenNilsson2001" class="csl-entry">
+<div id="ref-LauritzenNilsson2001" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Lauritzen, Steffen L., and Dennis Nilsson. 2001. “Representing and
-Solving Decision Problems with Limited Information.” *Management
-Science* 47 (9): 1235–51. <https://doi.org/10.1287/mnsc.47.9.1235.9779>.
+Lauritzen, Steffen L., and Dennis Nilsson. 2001. “Representing and Solving Decision Problems with Limited Information.” *Management Science* 47 (9): 1235–51. <https://doi.org/10.1287/mnsc.47.9.1235.9779>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Shachter1986" class="csl-entry">
+<div id="ref-Shachter1986" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations
-Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
+Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
 
 ```@raw html
 </div>

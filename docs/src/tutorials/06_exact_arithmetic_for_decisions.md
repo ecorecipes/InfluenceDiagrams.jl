@@ -347,7 +347,7 @@ arithmetic rather than about the model.
 ## References
 
 ```@raw html
-<div id="refs">
+<div id="refs" style="margin-top: 0.75em;">
 ```
 
 ```@raw html

@@ -287,31 +287,24 @@ analyses to published ecological networks.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-Marcot2006" class="csl-entry">
+<div id="ref-Marcot2006" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Marcot, Bruce G., J. Douglas Steventon, Glenn D. Sutherland, and Robert
-K. McCann. 2006. “Guidelines for Developing and Updating Bayesian Belief
-Networks Applied to Ecological Modeling and Conservation.” *Canadian
-Journal of Forest Research* 36 (12): 3063–74.
-<https://doi.org/10.1139/x06-135>.
+Marcot, Bruce G., J. Douglas Steventon, Glenn D. Sutherland, and Robert K. McCann. 2006. “Guidelines for Developing and Updating Bayesian Belief Networks Applied to Ecological Modeling and Conservation.” *Canadian Journal of Forest Research* 36 (12): 3063–74. <https://doi.org/10.1139/x06-135>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Runge2011" class="csl-entry">
+<div id="ref-Runge2011" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Runge, Michael C., Sarah J. Converse, and James E. Lyons. 2011. “Which
-Uncertainty? Using Expert Elicitation and Expected Value of Information
-to Design an Adaptive Program.” *Biological Conservation* 144 (4):
-1214–23. <https://doi.org/10.1016/j.biocon.2010.12.020>.
+Runge, Michael C., Sarah J. Converse, and James E. Lyons. 2011. “Which Uncertainty? Using Expert Elicitation and Expected Value of Information to Design an Adaptive Program.” *Biological Conservation* 144 (4): 1214–23. <https://doi.org/10.1016/j.biocon.2010.12.020>.
 
 ```@raw html
 </div>
