@@ -1,6 +1,6 @@
 name = "InfluenceDiagrams"
 uuid = "cd3dbe2d-275d-4a8e-841a-d44f7f7abf07"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Simon Frost"]
 
 [deps]
