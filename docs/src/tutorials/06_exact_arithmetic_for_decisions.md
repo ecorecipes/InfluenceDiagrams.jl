@@ -129,8 +129,8 @@ about $10^{-340}$, below the smallest positive Float64, so the Float64
 run of the bucket algorithm ends with an evidence mass of zero. Zero
 mass is also what a contradiction produces. Rather than draw a
 conclusion Float64 cannot support, the default backend treats any mass
-that is not a normal positive number as undecided, and reruns the
-schedule in exact rational arithmetic (ADR 0014):
+that is not a normal positive number as undecided, and automatically
+reruns the elimination schedule in exact rational arithmetic:
 
 ``` julia
 sol = optimize(observed)
@@ -347,7 +347,7 @@ arithmetic rather than about the model.
 ## References
 
 ```@raw html
-<div id="refs" style="margin-top: 0.75em;">
+<div id="refs">
 ```
 
 ```@raw html

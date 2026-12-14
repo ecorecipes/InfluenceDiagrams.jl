@@ -12,16 +12,16 @@ Simon Frost
 
 ## Overview
 
-`optimize` solves $\sigma^* = \arg\max_\sigma EU(\sigma)$ (SPEC section 32) with one of two backends:
+`optimize` finds an optimal strategy
+$\sigma^* = \arg\max_\sigma EU(\sigma)$ with one of two backends:
 
-- `ExhaustivePolicySearch` enumerates every deterministic strategy; it
-  is the correctness oracle of SPEC section 55.6;
+- `ExhaustivePolicySearch` enumerates every deterministic strategy and
+  serves as the brute-force correctness oracle for small diagrams;
 - `DecisionVariableElimination` generalises variable elimination with a
   valuation algebra that sums out chance variables and maximises out
-  decisions (SPEC section 33). This is dynamic programming over the
-  diagram ([Tatman and Shachter 1990](#ref-TatmanShachter1990)) carried
-  out on the division algebra of Jensen et al.
-  ([1994](#ref-JensenJensenDittmer1994)).
+  decisions. This is dynamic programming over the diagram ([Tatman and
+  Shachter 1990](#ref-TatmanShachter1990)) carried out on the division
+  algebra of Jensen et al. ([1994](#ref-JensenJensenDittmer1994)).
 
 Both return a `DecisionSolution` with the maximal expected utility, an
 optimal strategy of deterministic policies, and diagnostics.
@@ -207,11 +207,11 @@ forgetful = without_information(t, :Drill, :Test)
 
 ## Agreement and timing
 
-SPEC section 55.6 requires the two backends to agree on expected utility
-and optimal policy; the test suite checks this on the umbrella, the SPEC
-section 46 grazing diagram, the two-stage problem and random tiny
-diagrams. On the grazing diagram exhaustive search enumerates
-$3^9 = 19683$ strategies.
+The two backends must agree on expected utility and optimal policy for
+every regular, no-forgetting diagram; the test suite checks this on the
+umbrella diagram, the reference grazing diagram, the two-stage problem
+and random tiny diagrams. On the grazing diagram exhaustive search
+enumerates $3^9 = 19683$ strategies.
 
 ``` julia
 g = reference_grazing_model()
@@ -222,14 +222,14 @@ t_dve = @elapsed sol_dve = optimize(g)
  seconds_exhaustive = round(t_ex; digits = 3), seconds_dve = round(t_dve; digits = 3))
 ```
 
-    (exhaustive = 36.52414686249998, dve = 36.524146862500004, seconds_exhaustive = 0.244, seconds_dve = 0.001)
+    (exhaustive = 36.52414686249998, dve = 36.524146862500004, seconds_exhaustive = 0.094, seconds_dve = 0.001)
 
 ``` julia
 (julia = string(VERSION), cpu = Sys.CPU_NAME, threads = Threads.nthreads(),
  repetitions = 1, statistic = "single run after warm-up")
 ```
 
-    (julia = "1.12.7", cpu = "apple-m1", threads = 1, repetitions = 1, statistic = "single run after warm-up")
+    (julia = "1.13.4", cpu = "apple-m1", threads = 1, repetitions = 1, statistic = "single run after warm-up")
 
 These times describe this execution, not a portable speedup guarantee.
 Agreement here is numerical evidence on this example; exact-model
@@ -273,44 +273,52 @@ twice over to price an observation.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
+<div id="refs" class="references csl-bib-body hanging-indent">
 ```
 
 ```@raw html
-<div id="ref-JensenJensenDittmer1994" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+<div id="ref-JensenJensenDittmer1994" class="csl-entry">
 ```
 
-Jensen, Frank, Finn V. Jensen, and Søren L. Dittmer. 1994. “From Influence Diagrams to Junction Trees.” *Proceedings of the Tenth Conference on Uncertainty in Artificial Intelligence (UAI 1994)*, 367–73.
-
-```@raw html
-</div>
-```
-
-```@raw html
-<div id="ref-LauritzenNilsson2001" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
-```
-
-Lauritzen, Steffen L., and Dennis Nilsson. 2001. “Representing and Solving Decision Problems with Limited Information.” *Management Science* 47 (9): 1235–51. <https://doi.org/10.1287/mnsc.47.9.1235.9779>.
+Jensen, Frank, Finn V. Jensen, and Søren L. Dittmer. 1994. “From
+Influence Diagrams to Junction Trees.” *Proceedings of the Tenth
+Conference on Uncertainty in Artificial Intelligence (UAI 1994)*,
+367–73.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Shachter1986" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+<div id="ref-LauritzenNilsson2001" class="csl-entry">
 ```
 
-Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
+Lauritzen, Steffen L., and Dennis Nilsson. 2001. “Representing and
+Solving Decision Problems with Limited Information.” *Management
+Science* 47 (9): 1235–51. <https://doi.org/10.1287/mnsc.47.9.1235.9779>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-TatmanShachter1990" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+<div id="ref-Shachter1986" class="csl-entry">
 ```
 
-Tatman, Joseph A., and Ross D. Shachter. 1990. “Dynamic Programming and Influence Diagrams.” *IEEE Transactions on Systems, Man, and Cybernetics* 20 (2): 365–79. <https://doi.org/10.1109/21.52545>.
+Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations
+Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
+
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-TatmanShachter1990" class="csl-entry">
+```
+
+Tatman, Joseph A., and Ross D. Shachter. 1990. “Dynamic Programming and
+Influence Diagrams.” *IEEE Transactions on Systems, Man, and
+Cybernetics* 20 (2): 365–79. <https://doi.org/10.1109/21.52545>.
 
 ```@raw html
 </div>

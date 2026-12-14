@@ -20,9 +20,9 @@ Simon Frost
 An influence diagram ([Howard and Matheson
 2005](#ref-HowardMatheson2005)) extends a Bayesian network with
 decisions, the information available when each decision is taken,
-utility functions and a decision order (SPEC section 23).
-`InfluenceDiagrams.jl` represents it as an attributed C-set over the
-schema `SchInfluenceDiagram`, which extends the `SchBayesNet` schema of
+utility functions and a decision order. `InfluenceDiagrams.jl`
+represents it as an attributed C-set over the schema
+`SchInfluenceDiagram`, which extends the `SchBayesNet` schema of
 `BayesianNetworks.jl` with five objects:
 
 | object | meaning | homs |
@@ -33,13 +33,13 @@ schema `SchInfluenceDiagram`, which extends the `SchBayesNet` schema of
 | `UtilityInput` | one variable read by a utility node | `utility_node`, `utility_variable` |
 | `DecisionPrecedence` | an explicit ordering of two decisions | `earlier`, `later` |
 
-The three kinds of arc of SPEC section 23 (causal, informational, value)
-are three different objects, so they can never be confused: a causal
-`Input` feeds a mechanism, an `InformationInput` feeds a decision, a
-`UtilityInput` feeds a utility node. The representation choices this
-settles – separate value nodes, information arcs that are not causal, an
-explicit decision order – are the ones surveyed by Bielza et al.
-([2011](#ref-BielzaGomezShenoy2011)).
+The three kinds of arc in an influence diagram (causal, informational,
+value) are three different objects, so they can never be confused: a
+causal `Input` feeds a mechanism, an `InformationInput` feeds a
+decision, a `UtilityInput` feeds a utility node. The representation
+choices this settles – separate value nodes, information arcs that are
+not causal, an explicit decision order – are the ones surveyed by Bielza
+et al. ([2011](#ref-BielzaGomezShenoy2011)).
 
 Two conditions on the decision order are worth keeping apart from the
 start. Shachter ([1986](#ref-Shachter1986)) calls a diagram *regular*
@@ -208,8 +208,8 @@ to_graphviz(id)
 ## Utilities are not variables
 
 A utility node has no states and cannot be the parent of anything,
-because it is not a `Variable`; SPEC section 37 item 5 (“utility nodes
-have no children”) holds by construction.
+because it is not a `Variable`; the structural requirement that utility
+nodes have no children holds by construction.
 
 ``` julia
 has_variable(id, :U), nparts(id, :Utility), nparts(id, :UtilityInput)
@@ -258,8 +258,9 @@ end
 ## Validation
 
 `validate` runs the structural checks of BayesianNetworks.jl on the
-chance part and the twelve checks of SPEC section 37 on the decision
-part, throwing a typed error for the first violation;
+chance part and twelve structural checks on the decision part (such as
+acyclic decision precedence, non-future information arcs, and valid
+utility/policy inputs), throwing a typed error for the first violation;
 `validation_errors` lists all of them. With `closed = true` every
 variable must have exactly one generator: a chance mechanism or a
 decision.
@@ -341,44 +342,51 @@ strategy is worth.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
+<div id="refs" class="references csl-bib-body hanging-indent">
 ```
 
 ```@raw html
-<div id="ref-BielzaGomezShenoy2011" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+<div id="ref-BielzaGomezShenoy2011" class="csl-entry">
 ```
 
-Bielza, Concha, Manuel Gómez, and Prakash P. Shenoy. 2011. “A Review of Representation Issues and Modeling Challenges with Influence Diagrams.” *Omega* 39 (3): 227–41. <https://doi.org/10.1016/j.omega.2010.07.003>.
-
-```@raw html
-</div>
-```
-
-```@raw html
-<div id="ref-HowardMatheson2005" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
-```
-
-Howard, Ronald A., and James E. Matheson. 2005. “Influence Diagrams.” *Decision Analysis* 2 (3): 127–43. <https://doi.org/10.1287/deca.1050.0020>.
+Bielza, Concha, Manuel Gómez, and Prakash P. Shenoy. 2011. “A Review of
+Representation Issues and Modeling Challenges with Influence Diagrams.”
+*Omega* 39 (3): 227–41. <https://doi.org/10.1016/j.omega.2010.07.003>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-LauritzenNilsson2001" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+<div id="ref-HowardMatheson2005" class="csl-entry">
 ```
 
-Lauritzen, Steffen L., and Dennis Nilsson. 2001. “Representing and Solving Decision Problems with Limited Information.” *Management Science* 47 (9): 1235–51. <https://doi.org/10.1287/mnsc.47.9.1235.9779>.
+Howard, Ronald A., and James E. Matheson. 2005. “Influence Diagrams.”
+*Decision Analysis* 2 (3): 127–43.
+<https://doi.org/10.1287/deca.1050.0020>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Shachter1986" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+<div id="ref-LauritzenNilsson2001" class="csl-entry">
 ```
 
-Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
+Lauritzen, Steffen L., and Dennis Nilsson. 2001. “Representing and
+Solving Decision Problems with Limited Information.” *Management
+Science* 47 (9): 1235–51. <https://doi.org/10.1287/mnsc.47.9.1235.9779>.
+
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-Shachter1986" class="csl-entry">
+```
+
+Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations
+Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
 
 ```@raw html
 </div>

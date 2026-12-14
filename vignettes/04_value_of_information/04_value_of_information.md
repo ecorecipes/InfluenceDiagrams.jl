@@ -15,20 +15,20 @@ Simon Frost
 
 ## Overview
 
-Because information sets are explicit objects of the schema, the value
-of observing a variable before a decision is a difference of two
-optimisations (SPEC section 35):
+Because information sets are explicit objects of the schema, the
+expected value of observing a variable before a decision is simply the
+difference of two optimisations:
 
 $$EVI(X \to D) = \max_\sigma EU(ID + info(X, D)) - \max_\sigma EU(ID).$$
 
 Adding an information arc enlarges the class of admissible policies, so
-the value is never negative (SPEC section 55.7; the Lean theorem
-`exists_strategy_enlarged_eq` shows that every strategy of the smaller
-diagram has an equivalent in the larger one). The idea is Howard
-([1966](#ref-Howard1966))’s; Raiffa ([1968](#ref-Raiffa1968)) is the
-classical treatment of the test-then-act problem used below, and Runge
-et al. ([2011](#ref-Runge2011)) is the ecological case for computing it
-before commissioning monitoring.
+the value is never negative (the Lean theorem
+`exists_strategy_enlarged_eq` in `proofs/` shows that every strategy of
+the smaller diagram has an equivalent in the larger one). The idea is
+Howard ([1966](#ref-Howard1966))’s; Raiffa ([1968](#ref-Raiffa1968)) is
+the classical treatment of the test-then-act problem used below, and
+Runge et al. ([2011](#ref-Runge2011)) is the ecological case for
+computing it before commissioning monitoring.
 
 ## Setup
 
@@ -269,9 +269,9 @@ um = bind_utility(bind_cpt(InfluenceDiagramModel(unordered), :X => tab), :U => [
 
 ## Grazing: the value of a vegetation survey
 
-The SPEC section 46 diagram (next vignette) informs the grazing decision
-with a climate forecast and a survey of the current vegetation. Analyses
-3 and 4 ask what happens when the survey is dropped, and what it is
+The reference grazing diagram (next vignette) informs the grazing
+decision with a climate forecast and a survey of the current vegetation.
+There we ask what happens when the survey is dropped, and what it is
 worth. With the numbers of the `grazing_reference_id` fixture the
 management cost dominates the conservation benefit (at most 100), the
 optimal policy is `maintain` whatever the information, and no
@@ -364,7 +364,7 @@ all(values .>= -1e-12), round.(values; digits = 3)
   `with_no_forgetting` supplies it, and the solver’s
   `IrregularDiagramError` points at both.
 - Information is worth nothing when it cannot change the decision: the
-  SPEC section 46 reference numbers are degenerate in exactly that way,
+  default grazing reference numbers are degenerate in exactly that way,
   and the values only appear once the conservation benefit is large
   enough to make the policy react.
 - Information never hurts: every value above is non-negative, as the
@@ -376,9 +376,11 @@ all(values .>= -1e-12), round.(values; digits = 3)
 Howard ([1966](#ref-Howard1966)) introduced the value of information as
 a decision-analytic quantity, and Raiffa ([1968](#ref-Raiffa1968)) is
 the classical text in which the test-then-act problem used here appears.
-Shachter ([1986](#ref-Shachter1986)) defines influence diagrams, their
-evaluation, and the regularity and no-forgetting conditions
-distinguished above; Lauritzen and Nilsson
+Influence diagrams were introduced by Howard and Matheson
+([2005](#ref-HowardMatheson2005)) (originally circulated in 1981);
+Shachter ([1986](#ref-Shachter1986)) showed how to evaluate them
+directly and formalised the regularity and no-forgetting conditions
+distinguished above. Lauritzen and Nilsson
 ([2001](#ref-LauritzenNilsson2001)) study the limited-memory diagrams
 that arise when no-forgetting is dropped, which is what
 `ExhaustivePolicySearch` still solves here. Runge et al.
@@ -393,6 +395,14 @@ framing of the grazing example.
 Howard, Ronald A. 1966. “Information Value Theory.” *IEEE Transactions
 on Systems Science and Cybernetics* 2 (1): 22–26.
 <https://doi.org/10.1109/TSSC.1966.300074>.
+
+</div>
+
+<div id="ref-HowardMatheson2005" class="csl-entry">
+
+Howard, Ronald A., and James E. Matheson. 2005. “Influence Diagrams.”
+*Decision Analysis* 2 (3): 127–43.
+<https://doi.org/10.1287/deca.1050.0020>.
 
 </div>
 

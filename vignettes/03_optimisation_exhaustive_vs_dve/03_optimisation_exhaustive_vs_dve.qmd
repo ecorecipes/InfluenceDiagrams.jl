@@ -13,13 +13,13 @@ engine: julia
 
 ## Overview
 
-`optimize` solves $\sigma^* = \arg\max_\sigma EU(\sigma)$ (SPEC section 32) with one
+`optimize` finds an optimal strategy $\sigma^* = \arg\max_\sigma EU(\sigma)$ with one
 of two backends:
 
-- `ExhaustivePolicySearch` enumerates every deterministic strategy; it is the
-  correctness oracle of SPEC section 55.6;
+- `ExhaustivePolicySearch` enumerates every deterministic strategy and serves as the
+  brute-force correctness oracle for small diagrams;
 - `DecisionVariableElimination` generalises variable elimination with a valuation
-  algebra that sums out chance variables and maximises out decisions (SPEC section 33).
+  algebra that sums out chance variables and maximises out decisions.
   This is dynamic programming over the diagram [@TatmanShachter1990] carried out on the
   division algebra of @JensenJensenDittmer1994.
 
@@ -163,10 +163,10 @@ forgetful = without_information(t, :Drill, :Test)
 
 ## Agreement and timing
 
-SPEC section 55.6 requires the two backends to agree on expected utility and optimal
-policy; the test suite checks this on the umbrella, the SPEC section 46 grazing diagram,
-the two-stage problem and random tiny diagrams. On the grazing diagram exhaustive
-search enumerates $3^9 = 19683$ strategies.
+The two backends must agree on expected utility and optimal policy for every regular,
+no-forgetting diagram; the test suite checks this on the umbrella diagram, the reference
+grazing diagram, the two-stage problem and random tiny diagrams. On the grazing diagram
+exhaustive search enumerates $3^9 = 19683$ strategies.
 
 ```{julia}
 g = reference_grazing_model()

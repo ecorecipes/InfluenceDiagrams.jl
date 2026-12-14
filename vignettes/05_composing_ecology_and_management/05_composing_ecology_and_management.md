@@ -20,9 +20,9 @@ Simon Frost
 
 ## Overview
 
-SPEC section 46 extends the reference ecological network of section 45
-with a grazing management decision, an uncertain implementation and two
-utilities:
+The reference grazing influence diagram extends the habitat Bayesian
+network from `BayesianNetworks.jl` with a grazing management decision,
+an uncertain implementation kernel, and two utilities:
 
 ``` text
  Climate -> ClimateForecast                Climate -> SoilMoisture
@@ -33,16 +33,17 @@ utilities:
 ```
 
 The decision acts on the vegetation only through `GrazingPressure`,
-whose kernel encodes imperfect implementation (SPEC section 42):
-excluding grazing yields low pressure with probability 0.95, maintaining
-it with probability 0.15. This vignette runs the five analyses required
-by SPEC section 46, reading the model from the Netica file shipped with
-`BayesianNetworkFormats.jl`. The pattern – an ecological network, a
-management decision acting through an imperfectly implemented lever, and
-a conservation benefit weighed against a cost – is the one the
-ecological Bayesian-network literature builds decision models around
-([Marcot et al. 2006](#ref-Marcot2006); [Runge et al.
-2011](#ref-Runge2011)).
+whose kernel encodes imperfect implementation (actions shift the
+distribution of realised grazing pressure rather than fixing it
+deterministically): excluding grazing yields low pressure with
+probability 0.95, maintaining it with probability 0.15. This vignette
+runs five canonical decision analyses on this diagram, reading the model
+from the Netica file shipped with `BayesianNetworkFormats.jl`. The
+pattern – an ecological network, a management decision acting through an
+imperfectly implemented lever, and a conservation benefit weighed
+against a cost – is the one the ecological Bayesian-network literature
+builds decision models around ([Marcot et al. 2006](#ref-Marcot2006);
+[Runge et al. 2011](#ref-Runge2011)).
 
 ## Setup
 
@@ -178,8 +179,8 @@ information_names(syntax(nosurvey), :GrazingManagement), sol3.expected_utility, 
 
 ## Analysis 4: the value of observing the current vegetation
 
-The value of the survey is the difference between the two optima (SPEC
-section 35):
+The value of the survey is the difference between the optimal expected
+utilities with and without the `CurrentVegetation` information arc:
 
 ``` julia
 expected_value_of_information(nosurvey, :CurrentVegetation, :GrazingManagement)
@@ -239,10 +240,9 @@ benefit(m, a) = 1000 * marginal(instantiate(fix_decision(m, :GrazingManagement =
     (do_low = 427.90874499999984, exclude = 424.22243462499995, maintain = 365.241468625)
 
 `do_intervention` on the action variable itself is different again: it
-removes the decision and installs a constant mechanism, which is the
-physical override of SPEC section 41, distinct from `fix_decision`,
-which keeps the decision and its information set and only changes the
-strategy.
+removes the decision and installs a constant mechanism — a physical
+override of the action — distinct from `fix_decision`, which keeps the
+decision and its information set and only changes the strategy.
 
 ``` julia
 override = do_intervention(h, :GrazingManagement => :exclude)
@@ -274,7 +274,7 @@ end
 The reference grazing diagram shows the whole stack working together: an
 ecological network read from a Netica file, a management decision whose
 effect reaches the vegetation only through an imperfectly implemented
-`GrazingPressure`, two utilities, and the five SPEC section 46 analyses
+`GrazingPressure`, two utilities, and the five decision analyses
 answered by the same `optimize`, `expected_utility` and
 `expected_value_of_information` used on the toy problems. Deciding under
 uncertain implementation is worth strictly less than intervening

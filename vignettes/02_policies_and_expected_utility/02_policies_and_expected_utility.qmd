@@ -15,9 +15,10 @@ engine: julia
 
 The syntax of the first vignette says which variables exist and who reads what. The
 `InfluenceDiagramModel` adds the numbers: chance kernels, utility functions and a
-strategy of policies. This vignette follows SPEC sections 26 to 31 on the umbrella
-problem: policies as kernels, the central reduction `instantiate` (Proposition 5) and
-the reference computation of expected utility (Proposition 6).
+strategy of policies. This vignette works through the classic umbrella problem: policies
+as stochastic kernels, the central reduction `instantiate` (turning an influence diagram
+plus a strategy into a closed Bayesian network), and the reference computation of
+expected utility.
 
 ## Setup
 
@@ -71,9 +72,9 @@ cpt(k)
 cpt(policy_kernel(ConstantPolicy(:take), m, :Umbrella))
 ```
 
-Every policy is checked against its decision (`validate_policy`, SPEC section 37 item
-9): the information axes must match the information set in order, the action axis
-must be the action variable's, a constant must be one of its states.
+Every policy is checked against its decision by `validate_policy`: the information axes
+must match the information set in order, the action axis must be the action variable's,
+and a constant must be one of its states.
 
 ```{julia}
 try
@@ -96,12 +97,11 @@ strategy(m), strategy(m1), strategy(m2)
 
 ## Instantiate: the central reduction
 
-Substituting a complete strategy into the diagram yields an ordinary Bayesian network
-(SPEC section 28): each decision gets a mechanism named `policy[D]` with reference
-`PolicyRef(D)`, whose inputs are the information set in `information_position` order,
-and the Bayesian-network part of the diagram is copied into a fresh `BayesNet`. This
-is the only place where information arcs turn into causal inputs, and only for the
-policies supplied.
+Substituting a complete strategy into the diagram yields an ordinary Bayesian network:
+each decision gets a mechanism named `policy[D]` with reference `PolicyRef(D)`, whose
+inputs are the information set in `information_position` order, and the Bayesian-network
+part of the diagram is copied into a fresh `BayesNet`. This is the only place where
+information arcs turn into causal inputs, and only for the policies supplied.
 
 ```{julia}
 bn = instantiate(m1)
@@ -111,8 +111,9 @@ bn = instantiate(m1)
 syntax(bn)
 ```
 
-Proposition 5 says the result is a valid closed network, which is checked structurally
-and numerically:
+Because every variable now has a valid chance or policy mechanism and the graph remains
+acyclic, the result is guaranteed to be a valid closed network, which we can check
+structurally and numerically:
 
 ```{julia}
 validate(bn; closed = true, unique_names = true, semantics = true)
@@ -124,16 +125,17 @@ to_graphviz(bn)
 ```
 
 The Lean development in `proofs/` proves the same statement for the finite model
-(`closed_instantiate`, `sum_joint_instantiate_eq_one`) and the factorisation of the
-joint law of SPEC section 31, `joint_instantiate`.
+(`closed_instantiate`, `sum_joint_instantiate_eq_one`) and the corresponding
+factorisation of the induced joint distribution (`joint_instantiate`).
 
 ## Expected utility
 
-Under a strategy the joint law is $P_\sigma(x) = \prod_X \kappa_X \prod_D \delta_D$,
-the total utility is additive, $U(x) = \sum_j u_j(x)$, and
-$EU(\sigma) = \sum_x P_\sigma(x) U(x)$ (Proposition 6). `expected_utility` follows the
-reference algorithm of SPEC section 31 literally: instantiate, enumerate the joint
-by brute force, evaluate the total utility of every assignment, take the expectation.
+Under a strategy $\sigma$, the induced joint distribution factorises over all chance
+mechanisms and decision policies as $P_\sigma(x) = \prod_X \kappa_X \prod_D \delta_D$,
+the total utility is additive, $U(x) = \sum_j u_j(x)$, and expected utility is the sum
+$EU(\sigma) = \sum_x P_\sigma(x) U(x)$. `expected_utility` implements this reference
+definition literally: instantiate, enumerate the joint by brute force, evaluate the total
+utility of every assignment, and take the expectation.
 
 ```{julia}
 expected_utility(m1)
@@ -154,8 +156,8 @@ is the one that reacts to a rainy forecast, with expected utility 77.
  for p in all_deterministic_policies(m, :Umbrella)]
 ```
 
-Fixing a decision and intervening on its action variable are different operations
-(SPEC section 41). `fix_decision` keeps the decision and gives it a constant policy;
+Fixing a decision and intervening on its action variable are distinct operations.
+`fix_decision` keeps the decision and gives it a constant policy;
 `do_intervention` on the action removes the decision (with its information set) and
 installs a constant mechanism, a physical override recorded in the history. For the
 same action they give the same expected utility, but the diagrams differ.
